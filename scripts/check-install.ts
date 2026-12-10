@@ -6,7 +6,7 @@ import { join } from 'node:path';
 const root = mkdtempSync(join(tmpdir(), 'phaedra-clean-install-'));
 const checkout = join(root, 'checkout');
 mkdirSync(checkout);
-const env = { ...process.env, BUN_INSTALL_CACHE_DIR: join(root, 'cache') };
+const env: Record<string, string | undefined> = { ...process.env, BUN_INSTALL_CACHE_DIR: join(root, 'cache') };
 for (const key of Object.keys(env)) {
   if (key.startsWith('PHAEDRA_') || key.startsWith('OPENCODE_')) delete env[key];
 }
@@ -144,7 +144,9 @@ try {
     await child.exited;
   }
   assert.ok(!existsSync(join(checkout, 'state', 'usage.sqlite.lock')));
-  console.log('Clean source installation passed: setup, repeat setup, launch, auth, dashboard, local fixture, state, shutdown.');
+  console.log(
+    'Clean source installation passed: setup, repeat setup, launch, auth, dashboard, local fixture, state, shutdown.',
+  );
 } finally {
   await upstream.stop(true);
   rmSync(root, { recursive: true, force: true });
