@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { createGateway } from '../src/gateway.ts';
 
 const token = 'fixture-ui-token-not-a-real-secret';
@@ -37,6 +37,27 @@ const gateway = createGateway({
 const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: gateway.app.fetch });
 const output = 'dist/ui-check';
 mkdirSync(output, { recursive: true });
+async function checkOverviewLayout(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const layout = await page.evaluate(() => {
+    const brand = document.querySelector('aside .shell-header')?.getBoundingClientRect();
+    const header = document.querySelector('header.shell-header')?.getBoundingClientRect();
+    const main = document.querySelector('main');
+    return {
+      brandBottom: brand?.bottom,
+      headerBottom: header?.bottom,
+      pageHeight: document.documentElement.scrollHeight,
+      pageWidth: document.documentElement.scrollWidth,
+      contentHeight: main?.scrollHeight ?? 0,
+      availableHeight: main?.clientHeight ?? 0,
+    };
+  });
+  assert.equal(layout.brandBottom, layout.headerBottom, JSON.stringify(layout));
+  assert.ok(layout.pageHeight <= height + 1 && layout.pageWidth <= width + 1, JSON.stringify(layout));
+  assert.ok(layout.contentHeight <= layout.availableHeight + 1, JSON.stringify({ width, height, ...layout }));
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
@@ -67,7 +88,10 @@ try {
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await page.getByRole('button', { name: 'Disconnect', exact: true }).waitFor();
   await page.getByRole('button', { name: 'fixture', exact: true }).waitFor();
-  await page.screenshot({ path: output + '/overview.png', fullPage: true });
+  await checkOverviewLayout(page, 1280, 720);
+  await checkOverviewLayout(page, 1366, 768);
+  await checkOverviewLayout(page, 1618, 928);
+  await page.screenshot({ path: output + '/overview.png' });
 
   const nav = page.getByRole('navigation', { name: 'Console' });
   await nav.getByRole('button', { name: 'Models', exact: true }).click();
@@ -130,6 +154,9 @@ try {
   assert.equal(calls, 2);
 
   await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await checkOverviewLayout(page, 1366, 768);
+  await checkOverviewLayout(page, 1618, 928);
+  await page.screenshot({ path: output + '/overview-requests.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
   await page.screenshot({ path: output + '/mobile.png', fullPage: true });

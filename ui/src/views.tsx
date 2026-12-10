@@ -24,7 +24,7 @@ const average = (p: Metrics['providers'][number]) =>
 
 function UsageMeter({ label, value, total }: { label: string; value?: number; total?: number }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex justify-between gap-4 text-xs">
         <span className="text-muted">{label}</span>
         <span className="font-mono tabular-nums">
@@ -40,10 +40,12 @@ export function Providers({
   state,
   inspect,
   compact = false,
+  viewAll,
 }: {
   state: ConsoleState;
   inspect: (selection: Selection) => void;
   compact?: boolean;
+  viewAll?: () => void;
 }) {
   const [query, setQuery] = useState('');
   const providers = (state.metrics?.providers ?? []).filter((p) =>
@@ -53,7 +55,11 @@ export function Providers({
     <Panel
       title="Providers"
       action={
-        !compact && (
+        compact ? (
+          providers.length > 3 && (
+            <Button icon="arrow" onClick={viewAll}>View all ({providers.length})</Button>
+          )
+        ) : (
           <div className="relative w-full sm:w-56">
             <Icon name="search" className="pointer-events-none absolute top-3 left-3 size-4 text-muted" />
             <input
@@ -85,7 +91,7 @@ export function Providers({
               </tr>
             </thead>
             <tbody>
-              {providers.map((p) => (
+              {(compact ? providers.slice(0, 3) : providers).map((p) => (
                 <tr key={p.id}>
                   <td>
                     <button className="data-link" onClick={() => inspect({ kind: 'provider', id: p.id })}>
@@ -118,7 +124,7 @@ export function Providers({
       ) : (
         <Empty icon="providers" title={state.connected ? 'No matching providers' : 'Not connected'} />
       )}
-      <div className="border-t border-line px-5 py-3 text-[11px] text-muted">
+      <div className="border-t border-line px-4 py-2 text-[11px] text-muted">
         Local usage counters. Upstream balances unavailable.
       </div>
     </Panel>
@@ -128,17 +134,24 @@ export function Activity({
   state,
   inspect,
   compact = false,
+  viewAll,
 }: {
   state: ConsoleState;
   inspect: (selection: Selection) => void;
   compact?: boolean;
+  viewAll?: () => void;
 }) {
-  const runs = compact ? state.runs.slice(0, 5) : state.runs;
+  const runs = compact ? state.runs.slice(0, 3) : state.runs;
   return (
     <Panel
       title="Recent requests"
-      description="Playground session"
-      action={<Pill>{state.runs.length} recorded</Pill>}
+      action={
+        compact && state.runs.length > 3 ? (
+          <Button icon="arrow" onClick={viewAll}>View all ({state.runs.length})</Button>
+        ) : (
+          <Pill>{state.runs.length} recorded</Pill>
+        )
+      }
     >
       {runs.length ? (
         <div className="table-wrap">
@@ -187,8 +200,8 @@ export function Activity({
       ) : (
         <Empty icon="activity" title="No requests" />
       )}
-      <div className="border-t border-line px-5 py-3 text-[11px] text-muted">
-        Last 20 requests. Cleared on disconnect or reload.
+      <div className="border-t border-line px-4 py-2 text-[11px] text-muted">
+        Last 20 playground requests. Cleared on disconnect or reload.
       </div>
     </Panel>
   );
@@ -219,30 +232,30 @@ export function Overview({
     { label: 'Measured tokens', value: tokens, hint: 'Input + output' },
   ];
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <section
         className="panel grid grid-cols-2 lg:grid-cols-4 divide-x divide-line"
         aria-label="Gateway metrics"
       >
         {cards.map((c, i) => (
           <div
-            className={'min-w-0 px-5 py-5 ' + (i > 1 ? 'border-t border-line lg:border-t-0' : '')}
+            className={'min-w-0 px-4 py-3 ' + (i > 1 ? 'border-t border-line lg:border-t-0' : '')}
             key={c.label}
           >
             <p className="text-xs text-muted">{c.label}</p>
-            <p className="mt-3 break-all text-[29px] font-medium tracking-[-0.05em] tabular-nums">
+            <p className="mt-1 break-all text-[26px] leading-tight font-medium tracking-[-0.05em] tabular-nums">
               {c.value === undefined ? '—' : integer(c.value)}
             </p>
-            <p className="mt-2 text-[11px] text-muted">{c.hint}</p>
+            <p className="mt-1 text-[11px] text-muted">{c.hint}</p>
           </div>
         ))}
       </section>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel
           title="Runtime"
-          action={<Pill active={state.connected}>{state.connected ? 'Connected' : 'Offline'}</Pill>}
+          action={<span className="text-xs text-muted font-mono">{state.updated ? time(state.updated) : 'Offline'}</span>}
         >
-          <div className="space-y-6 p-5">
+          <div className="space-y-4 p-4">
             <UsageMeter
               label="Active requests"
               value={state.metrics?.scheduler.active}
@@ -254,46 +267,34 @@ export function Overview({
               total={state.metrics?.scheduler.maxQueue}
             />
           </div>
-          <div className="flex items-center justify-between border-t border-line px-5 py-3 text-xs text-muted">
-            <span>Snapshot</span>
-            <span className="font-mono">{state.updated ? time(state.updated) : 'Not connected'}</span>
-          </div>
         </Panel>
-        <Panel title="Model catalog">
-          <div className="grid grid-cols-2 gap-4 p-5">
+        <Panel title="Model catalog" action={<button className="flex items-center gap-2 text-xs text-muted hover:text-ink" onClick={() => go('models')}>View catalog <Icon name="arrow" className="size-3" /></button>}>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 p-4">
             <div>
               <p className="text-xs text-muted">Models</p>
-              <p className="mt-2 text-2xl tabular-nums">{state.catalog?.models.length ?? '—'}</p>
+              <p className="mt-1 text-xl leading-tight tabular-nums">{state.catalog?.models.length ?? '—'}</p>
             </div>
             <div>
               <p className="text-xs text-muted">Virtual routes</p>
-              <p className="mt-2 text-2xl tabular-nums">{state.catalog?.routes.length ?? '—'}</p>
+              <p className="mt-1 text-xl leading-tight tabular-nums">{state.catalog?.routes.length ?? '—'}</p>
             </div>
             <div>
               <p className="text-xs text-muted">Local models</p>
-              <p className="mt-2 text-lg tabular-nums">
+              <p className="mt-1 text-xl leading-tight tabular-nums">
                 {state.catalog?.models.filter((m) => m.localInference).length ?? '—'}
               </p>
             </div>
             <div>
               <p className="text-xs text-muted">Cloud / relay</p>
-              <p className="mt-2 text-lg tabular-nums">
+              <p className="mt-1 text-xl leading-tight tabular-nums">
                 {state.catalog?.models.filter((m) => !m.localInference).length ?? '—'}
               </p>
             </div>
           </div>
-          <div className="border-t border-line px-5 py-3">
-            <button
-              className="flex items-center gap-2 text-xs text-muted hover:text-ink"
-              onClick={() => go('models')}
-            >
-              View catalog <Icon name="arrow" className="size-3" />
-            </button>
-          </div>
         </Panel>
       </div>
-      <Providers state={state} inspect={inspect} compact />
-      <Activity state={state} inspect={inspect} compact />
+      <Providers state={state} inspect={inspect} compact viewAll={() => go('providers')} />
+      <Activity state={state} inspect={inspect} compact viewAll={() => go('playground')} />
     </div>
   );
 }
@@ -318,7 +319,7 @@ export function Models({
     [state.catalog, filter, query],
   );
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Panel title="Models" action={<Pill>{state.catalog?.models.length ?? 0} models</Pill>}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex gap-1" role="group" aria-label="Model location">
@@ -426,10 +427,10 @@ export function Playground({
 }) {
   const latest = state.runs[0];
   return (
-    <div className="space-y-5">
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+    <div className="space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Panel title="Request" description="POST /v1/chat/completions" action={<Pill>Max output · 64</Pill>}>
-          <div className="space-y-5 p-5">
+          <div className="space-y-4 p-4">
             <label className="block space-y-2">
               <span className="text-xs text-muted">Model</span>
               <select
@@ -455,7 +456,7 @@ export function Playground({
             <label className="block space-y-2">
               <span className="text-xs text-muted">Prompt</span>
               <textarea
-                rows={7}
+                rows={5}
                 maxLength={16000}
                 className="field resize-y leading-6"
                 value={state.prompt}
@@ -495,7 +496,7 @@ export function Playground({
                 <Detail label="Model">{latest.resolvedModel ?? latest.request.model}</Detail>
                 <Detail label="Compatibility">{latest.compatibility ?? '—'}</Detail>
               </dl>
-              <pre className="min-h-32 max-h-96 overflow-auto rounded-md border border-line bg-base p-4 font-mono text-xs leading-6">
+              <pre className="min-h-20 max-h-64 overflow-auto rounded-md border border-line bg-base p-4 font-mono text-xs leading-6">
                 {latest.phase === 'running'
                   ? 'Waiting for provider response…'
                   : (latest.error ?? latest.answer)}
@@ -518,7 +519,7 @@ export function Playground({
 }
 export function Configuration({ state }: { state: ConsoleState }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <Panel title="Configuration draft" action={<Pill>{state.validated ? 'Validated' : 'Draft'}</Pill>}>
         <div className="space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -542,10 +543,10 @@ export function Configuration({ state }: { state: ConsoleState }) {
           </div>
           <textarea
             aria-label="Configuration JSON"
-            rows={22}
+            rows={12}
             spellCheck={false}
             autoComplete="off"
-            className="field resize-y font-mono text-xs leading-6"
+            className="field config-editor resize-y font-mono text-xs leading-6"
             placeholder="Not connected"
             value={state.draft}
             onChange={(e) => state.editDraft(e.target.value)}

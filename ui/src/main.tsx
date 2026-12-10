@@ -41,15 +41,15 @@ function App() {
   }
   const baseUrl = window.location.port === '5173' ? 'http://127.0.0.1:8787' : window.location.origin;
   return (
-    <div className="min-h-screen min-w-0 w-full lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
-      <aside className="flex min-w-0 flex-col border-b border-line bg-[#131313] lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between border-b border-line px-5 py-5 lg:py-6">
+    <div className="min-h-dvh min-w-0 w-full lg:grid lg:h-dvh lg:grid-cols-[224px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <aside className="flex min-w-0 flex-col border-b border-line bg-[#131313] lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
+        <div className="shell-header flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <Brand />
           <div className="lg:hidden">
             <Pill active={state.connected}>{state.connected ? 'Connected' : 'Local'}</Pill>
           </div>
         </div>
-        <div className="min-w-0 px-3 pt-5">
+        <div className="min-w-0 shrink-0 px-3 pt-4">
           <p className="hidden px-3 pb-3 text-[10px] font-medium tracking-widest text-muted uppercase lg:block">
             Workspace
           </p>
@@ -71,7 +71,7 @@ function App() {
             ))}
           </nav>
         </div>
-        <div className="mt-auto hidden space-y-4 p-4 lg:block">
+        <div className="mt-auto hidden shrink-0 space-y-4 p-4 lg:block">
           <div className="rounded-md border border-line bg-base p-3">
             <div className="flex items-center gap-2 text-xs">
               <span className={'connection-dot ' + (state.connected ? 'connected' : '')} />
@@ -89,8 +89,8 @@ function App() {
           </a>
         </div>
       </aside>
-      <div className="min-w-0">
-        <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-8">
+      <div className="min-w-0 lg:flex lg:min-h-0 lg:flex-col">
+        <header className="shell-header flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6 xl:px-8">
           <div className="flex items-center gap-2 text-xs">
             <span className="text-muted">Workspace</span>
             <Icon name="arrow" className="size-3 text-muted" />
@@ -117,10 +117,10 @@ function App() {
             )}
           </div>
         </header>
-        <main className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6 px-5 py-7 sm:px-8 sm:py-9">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <main className="console-main w-full min-w-0 space-y-4 px-5 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-[27px] font-medium tracking-[-0.04em]">{currentPage.name}</h1>
+              <h1 className="text-2xl font-medium tracking-[-0.04em]">{currentPage.name}</h1>
             </div>
             <CopyButton label="Copy API URL" value={baseUrl + '/v1'} />
           </div>

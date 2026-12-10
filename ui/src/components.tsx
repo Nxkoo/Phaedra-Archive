@@ -78,7 +78,7 @@ export function Panel({
 }) {
   return (
     <section className="panel min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
         <div className="min-w-0">
           <h2 className="font-medium text-[13px] text-ink">{title}</h2>
           {description && <p className="mt-1 text-xs text-muted">{description}</p>}
@@ -94,12 +94,12 @@ export function Pill({ children, active = false }: { children: ReactNode; active
 }
 export function Empty({ title, text, icon = 'activity' }: { title: string; text?: string; icon?: IconName }) {
   return (
-    <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
-      <span className="mb-1 flex size-9 items-center justify-center rounded-md border border-line bg-raised text-muted">
+    <div className="flex min-h-16 flex-wrap items-center justify-center gap-2 px-4 py-3 text-center">
+      <span className="flex size-7 items-center justify-center rounded-md border border-line bg-raised text-muted">
         <Icon name={icon} />
       </span>
       <span className="text-sm text-ink">{title}</span>
-      {text && <p className="max-w-sm text-xs leading-relaxed text-muted">{text}</p>}
+      {text && <p className="w-full text-xs leading-relaxed text-muted">{text}</p>}
     </div>
   );
 }

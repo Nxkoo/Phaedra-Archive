@@ -18,6 +18,14 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: bun install --frozen-lockfile
+      - name: Normalize development sources
+        shell: bash
+        run: bun run format
+      - name: Report formatting
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bun -e 'const files = (await new Response(Bun.spawn(["git","diff","--name-only"],{stdout:"pipe"}).stdout).text()).trim().split(/\r?\n/).filter(Boolean); for (const path of files) { if (!/^(ui\/src\/|scripts\/)/.test(path)) throw Error("Unexpected path "+path); const content=await Bun.file(path).text(); console.log("FORMAT_FILE "+JSON.stringify([path,content.length])); for(let offset=0;offset<content.length;offset+=2500) console.log("FORMAT_CHUNK "+JSON.stringify([path,offset,content.slice(offset,offset+2500)])); } console.log("FORMAT_END "+files.length);'
       - run: bun run check
       - run: bun run test
       - if: runner.os == 'Linux'

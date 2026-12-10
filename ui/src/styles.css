@@ -100,6 +100,21 @@
 }
 
 @layer components {
+  .shell-header {
+    min-height: 64px;
+  }
+  .console-main {
+    padding-inline: max(20px, calc((100% - 1376px) / 2));
+  }
+  @media (min-width: 1024px) {
+    .shell-header {
+      height: 64px;
+      padding-block: 0;
+    }
+    .config-editor {
+      height: clamp(192px, calc(100dvh - 332px), 560px);
+    }
+  }
   .panel {
     @apply rounded-lg border border-line bg-surface;
   }
@@ -131,10 +146,10 @@
     @apply w-full border-collapse text-left text-xs tabular-nums;
   }
   .data-table th {
-    @apply whitespace-nowrap bg-[#191919] px-4 py-3 font-normal text-muted;
+    @apply whitespace-nowrap bg-[#191919] px-4 py-2 font-normal text-muted;
   }
   .data-table td {
-    @apply border-t border-line px-4 py-3 text-[#c5c5c5];
+    @apply border-t border-line px-4 py-2 text-[#c5c5c5];
   }
   .data-table tbody tr:hover {
     @apply bg-[#1c1c1c];
