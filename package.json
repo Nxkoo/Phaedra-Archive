@@ -24,7 +24,9 @@
     "up": "bun scripts/up.ts",
     "token": "bun scripts/token.ts",
     "doctor": "bun src/cli.ts doctor",
-    "format:check": "biome format src ui/src test scripts vite.config.ts"
+    "format:check": "biome format src ui/src test scripts vite.config.ts",
+    "test:ui": "bun scripts/check-ui.ts",
+    "reconfigure": "bun scripts/setup.ts --reconfigure"
   },
   "dependencies": {
     "hono": "4.13.23",
@@ -38,9 +40,12 @@
     "@types/react-dom": "19.3.0",
     "@biomejs/biome": "2.6.10",
     "typescript": "5.9.3",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "tailwindcss": "4.2.2",
+    "@tailwindcss/vite": "4.2.2",
+    "playwright": "1.58.2"
   },
-  "description": "Local-first, provider-agnostic AI inference gateway.",
+  "description": "Local-first AI inference gateway with unified APIs, model routing, and a minimal control plane.",
   "author": "Nxkoo",
   "repository": {
     "type": "git",

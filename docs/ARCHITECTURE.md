@@ -1,6 +1,6 @@
 # Architecture
 
-Phaedra is a TypeScript application running on Bun. Hono handles HTTP routing, Zod validates configuration and protocol contracts, SQLite stores local usage state, and React/Vite build the browser dashboard.
+Phaedra is a TypeScript application running on Bun. Hono handles HTTP routing, Zod validates configuration and protocol contracts, SQLite stores local usage state, and React, Vite, and Tailwind CSS build the browser console.
 
 ## Repository layout
 
@@ -16,7 +16,7 @@ src/
   runtime.ts          Routing, scheduling, and usage ledger
   protocol/           OpenAI and Anthropic compatibility
   local-credentials.ts
-ui/                   React dashboard
+ui/                   React console and compiled Tailwind styles
 scripts/              Setup, launcher, packaging
 test/                 Unit and local HTTP integration tests
 docs/                 User and developer documentation
@@ -37,6 +37,6 @@ Free routes do not automatically fall back to paid providers. Remote inference r
 
 No application-specific dependencies are required. The generic OpenAI adapter accepts configurable compatible endpoints; the optional OpenCode adapter handles its distinct local-server protocol.
 
-The dashboard accesses authenticated management endpoints. Configuration validation is offline and non-mutating. Benchmarks require explicit user consent; startup does not perform inference.
+The console accesses authenticated management endpoints. The browser retains at most 20 explicit playground requests in memory; disconnecting clears the session. Inspectors display measured results and declared provider capabilities, not fabricated server traces. Configuration validation is offline and non-mutating. Benchmarks require explicit user consent; startup does not perform inference.
 
 See [security](../SECURITY.md), [configuration](CONFIGURATION.md), and [validation](VALIDATION.md) for operational boundaries.

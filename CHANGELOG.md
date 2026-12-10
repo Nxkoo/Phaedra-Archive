@@ -9,7 +9,7 @@ Initial Phaedra release candidate.
 - Free-only virtual model routes, capability-aware selection, and opt-in cloud fallback.
 - SQLite usage budgets, persisted cooldowns, concurrency limits, and request deadlines.
 - Streaming and client-side tool calls for compatible providers.
-- Interactive setup, managed local launcher, and optional experimental OpenCode V2 adapter.
-- Phaedra Observatory for metrics, configuration drafts, and opt-in benchmarks.
-- Strict TypeScript, Bun, Hono, Zod, React, and Vite.
+- Interactive setup and reconfiguration with configuration backups, managed local launcher, and optional experimental OpenCode V2 adapter.
+- A minimal dark console with provider and model inspection, request playground, configuration drafts, and session-local request details.
+- Strict TypeScript, Bun, Hono, Zod, React, Vite, and Tailwind CSS.
 - Native portable builds for Windows, Linux, and macOS with automated smoke tests.

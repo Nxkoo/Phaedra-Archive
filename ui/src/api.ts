@@ -46,13 +46,22 @@ const errorSchema = z.object({ error: z.object({ message: z.string().optional() 
 export type Metrics = z.infer<typeof metricsSchema>;
 export type Catalog = z.infer<typeof catalogSchema>;
 export type ConfigView = z.infer<typeof configViewSchema>;
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 export async function api<T>(
   key: string,
   path: string,
   schema: z.ZodType<T>,
   body?: unknown,
   signal?: AbortSignal,
-): Promise<{ data: T; headers: Headers }> {
+): Promise<{ data: T; headers: Headers; status: number }> {
   const options: RequestInit = { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store', signal };
   if (body !== undefined) {
     options.method = 'POST';
@@ -64,16 +73,17 @@ export async function api<T>(
   try {
     data = await r.json();
   } catch {
-    throw Error('HTTP ' + r.status);
+    throw new ApiError(r.status, 'HTTP ' + r.status);
   }
   if (!r.ok) {
     const e = errorSchema.safeParse(data);
-    throw Error(
+    throw new ApiError(
+      r.status,
       'HTTP ' +
         r.status +
         ': ' +
         (e.success ? (e.data.error.message ?? 'Request rejected') : 'Request rejected'),
     );
   }
-  return { data: schema.parse(data), headers: r.headers };
+  return { data: schema.parse(data), headers: r.headers, status: r.status };
 }

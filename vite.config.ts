@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
+  plugins: [tailwindcss()],
   root: 'ui',
   base: '/',
   build: { outDir: '../dist/dashboard', emptyOutDir: true },
@@ -8,9 +10,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/gateway': 'http://127.0.0.1:8787',
-      '/v1': 'http://127.0.0.1:8787',
-      '/health': 'http://127.0.0.1:8787',
+      '/gateway': { target: 'http://127.0.0.1:8787', changeOrigin: true },
+      '/v1': { target: 'http://127.0.0.1:8787', changeOrigin: true },
+      '/health': { target: 'http://127.0.0.1:8787', changeOrigin: true },
     },
   },
 });

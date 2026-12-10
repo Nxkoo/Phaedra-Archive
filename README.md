@@ -1,12 +1,10 @@
 # Phaedra
 
-**Intelligence, connected.**
-
 [![CI](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/runtime-Bun-black)](https://bun.com)
 
-Phaedra is a local-first, provider-agnostic AI inference gateway. It gives applications one authenticated endpoint for compatible local and remote models, with configurable routing, persistent usage budgets, and an observability dashboard.
+Local-first inference gateway for local and remote models. OpenAI- and Anthropic-compatible APIs, model routing, SQLite usage limits, and a web console.
 
 Created and maintained by [Nxkoo](https://github.com/Nxkoo).
 
@@ -29,7 +27,7 @@ Applications / Agents / SDKs
 - Configurable providers, explicit model allowlists, and free-only virtual routes.
 - Persistent SQLite usage counters, request limits, bounded concurrency, and cooldowns.
 - Streaming and client-side function calls for compatible providers.
-- Phaedra Observatory: inspect models, metrics, configuration drafts, and on-demand benchmarks.
+- Web console with provider metrics, model catalog, playground, and configuration export.
 - Optional managed OpenCode V2 text adapter.
 - A standalone Phaedra executable for Windows, Linux, and macOS.
 
@@ -44,7 +42,7 @@ bun run setup
 bun run up
 ```
 
-Choose an inference provider during setup, enter its exact upstream model ID, and confirm its access and cost classification. Setup installs locked dependencies, builds Observatory, and saves local configuration and credentials. Existing valid configuration and usage state are preserved.
+Choose an inference provider during setup, enter its exact upstream model ID, and confirm its access and cost classification. Setup installs locked dependencies, builds the console, and saves local configuration and credentials. Existing valid configuration and usage state are preserved.
 
 Start your selected upstream server separately when required. OpenCode is optional: if you select its preset, install OpenCode V2 and configure your account first; the managed launcher will start its authenticated local server.
 
@@ -60,7 +58,17 @@ On Windows PowerShell, copy it to the clipboard instead:
 bun run --silent token | Set-Clipboard
 ```
 
+To select a different provider or model, stop Phaedra and run `bun run reconfigure`. Confirm the replacement to save a new configuration. The old file is backed up under `state/config-backups/`; credentials and the usage ledger are retained.
+
 Run `bun run up` for later sessions. Ctrl+C stops Phaedra and any OpenCode process it started.
+
+## Console
+
+The interface separates overview metrics, providers, models, a request playground, and configuration. Inspect a provider or model by selecting its name. Playground requests expose measured HTTP status, duration, reported usage, and reproducible cURL, Python, and TypeScript snippets.
+
+Only the current browser session's latest 20 playground requests are retained in memory. Provider metrics are explicit snapshots, not a live request log or a health probe. Configuration validation is non-mutating; apply exported JSON locally and restart the gateway.
+
+The console is built with React, Vite, and Tailwind CSS. All production assets are served locally without external fonts, scripts, or styles.
 
 ## Use the API
 
@@ -109,6 +117,7 @@ See the [API reference](docs/API.md) for supported fields, streaming, and errors
 | Source command | Purpose |
 | --- | --- |
 | `bun run setup` | Install, build, and configure |
+| `bun run reconfigure` | Select a new provider and model |
 | `bun run up` | Start Phaedra and any managed OpenCode server |
 | `bun run start` | Start only Phaedra |
 | `bun run --silent token` | Retrieve the saved token |
@@ -120,6 +129,7 @@ See the [API reference](docs/API.md) for supported fields, streaming, and errors
 | `bun run format` | Format source and tests |
 | `bun run check` | Type-check, lint, check formatting, and build |
 | `bun run test` | Run automated tests |
+| `bun run test:ui` | Run browser checks against local fixtures |
 | `bun run package` | Build and verify a portable archive |
 
 Portable builds include the `phaedra` executable (or `phaedra.exe` on Windows), dashboard assets, and example configuration. Run `phaedra serve`, `phaedra doctor`, `phaedra presets`, or `phaedra token` to generate a fresh token. Source setup and managed launch require Bun. See [validation and releases](docs/VALIDATION.md).

@@ -1,427 +1,208 @@
-import { StrictMode, useRef, useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Brand, Button, CopyButton, Icon, type IconName, Pill } from './components.tsx';
+import { useConsole } from './use-console.ts';
 import {
-  api,
-  metricsSchema,
-  catalogSchema,
-  configViewSchema,
-  validatedSchema,
-  resultSchema,
-  type Metrics,
-  type Catalog,
-  type ConfigView,
-} from './api.ts';
+  Overview,
+  Providers,
+  Models,
+  Playground,
+  Configuration,
+  SelectionInspector,
+  type Selection,
+} from './views.tsx';
 import './styles.css';
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Request failed');
-const number = (n: number) => n.toLocaleString();
+const pages = [
+  { id: 'overview', name: 'Overview', icon: 'overview' },
+  { id: 'providers', name: 'Providers', icon: 'providers' },
+  { id: 'models', name: 'Models', icon: 'models' },
+  { id: 'playground', name: 'Playground', icon: 'playground' },
+  { id: 'config', name: 'Configuration', icon: 'config' },
+] as const satisfies ReadonlyArray<{ id: string; name: string; icon: IconName }>;
+type Page = (typeof pages)[number]['id'];
+
 function App() {
-  const [key, setKey] = useState(''),
-    [status, setStatus] = useState('Disconnected');
-  const [metrics, setMetrics] = useState<Metrics | null>(null),
-    [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [config, setConfig] = useState<ConfigView | null>(null);
-  const [draft, setDraft] = useState(''),
-    [validated, setValidated] = useState<ConfigView | null>(null),
-    [validation, setValidation] = useState('No validated draft.');
-  const [model, setModel] = useState(''),
-    [prompt, setPrompt] = useState('Reply with OK.'),
-    [consent, setConsent] = useState(false);
-  const [result, setResult] = useState('No benchmark executed.'),
-    [busy, setBusy] = useState(false),
-    [connecting, setConnecting] = useState(false);
-  const session = useRef<{ key: string; controller: AbortController } | null>(null);
-  const draftVersion = useRef(0);
+  const state = useConsole();
+  const [page, setPage] = useState<Page>('overview');
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const currentPage = pages.find((p) => p.id === page) ?? pages[0];
+  function navigate(next: Page) {
+    setSelection(null);
+    setPage(next);
+  }
+  function tryModel(id: string) {
+    state.chooseModel(id);
+    navigate('playground');
+  }
   function disconnect() {
-    session.current?.controller.abort();
-    session.current = null;
-    draftVersion.current++;
-    setKey('');
-    setStatus('Disconnected');
-    setMetrics(null);
-    setCatalog(null);
-    setConfig(null);
-    setDraft('');
-    setValidated(null);
-    setValidation('No validated draft.');
-    setModel('');
-    setConsent(false);
-    setResult('No benchmark executed.');
-    setBusy(false);
-    setConnecting(false);
+    setSelection(null);
+    state.disconnect();
   }
-  async function refresh() {
-    if (!key) return;
-    session.current?.controller.abort();
-    const current = { key, controller: new AbortController() };
-    session.current = current;
-    setConnecting(true);
-    setStatus('Connecting…');
-    setValidated(null);
-    setConsent(false);
-    setMetrics(null);
-    setCatalog(null);
-    setConfig(null);
-    setModel('');
-    setBusy(false);
-    setResult('No benchmark executed.');
-    setDraft('');
-    setValidation('No validated draft.');
-    try {
-      const signal = current.controller.signal;
-      const [m, c, conf] = await Promise.all([
-        api(key, '/gateway/metrics', metricsSchema, undefined, signal),
-        api(key, '/gateway/catalog', catalogSchema, undefined, signal),
-        api(key, '/gateway/config', configViewSchema, undefined, signal),
-      ]);
-      if (session.current !== current) return;
-      setMetrics(m.data);
-      setCatalog(c.data);
-      setConfig(conf.data);
-      setStatus('Connected · ' + new Date().toLocaleTimeString());
-    } catch (e) {
-      if (session.current === current) {
-        disconnect();
-        setStatus(errorText(e));
-      }
-    } finally {
-      if (session.current === current) setConnecting(false);
-    }
-  }
-  async function validate() {
-    const current = session.current;
-    if (!current || !config) return;
-    const version = ++draftVersion.current;
-    setValidated(null);
-    setValidation('Validating…');
-    try {
-      const r = await api(
-        current.key,
-        '/gateway/config/validate',
-        validatedSchema,
-        JSON.parse(draft),
-        current.controller.signal,
-      );
-      if (session.current !== current || draftVersion.current !== version) return;
-      setValidated(r.data.config);
-      setValidation('Valid draft · ' + r.data.models.length + ' IDs · export and restart to apply');
-    } catch (e) {
-      if (session.current === current && draftVersion.current === version) setValidation(errorText(e));
-    }
-  }
-  function download() {
-    if (!validated) return;
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(validated, null, 2) + '\n'], { type: 'application/json' }),
-    );
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'gateway.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  async function benchmark() {
-    const current = session.current;
-    if (!current || !config || !consent || !model || busy) return;
-    const start = performance.now();
-    setConsent(false);
-    setBusy(true);
-    setResult('Running one inference…');
-    try {
-      const r = await api(
-        current.key,
-        '/v1/chat/completions',
-        resultSchema,
-        { model, messages: [{ role: 'user', content: prompt }], max_tokens: 64, stream: false },
-        current.controller.signal,
-      );
-      if (session.current !== current) return;
-      setResult(
-        JSON.stringify(
-          {
-            model: r.headers.get('x-gateway-model') ?? model,
-            latencyMs: Math.round(performance.now() - start),
-            usage: r.data.usage ?? 'unavailable',
-            compatibility: r.headers.get('x-gateway-compatibility') ?? 'native',
-            answer: r.data.choices[0]?.message.content ?? 'No text response',
-          },
-          null,
-          2,
-        ),
-      );
-      const [m, c] = await Promise.all([
-        api(current.key, '/gateway/metrics', metricsSchema, undefined, current.controller.signal),
-        api(current.key, '/gateway/catalog', catalogSchema, undefined, current.controller.signal),
-      ]);
-      if (session.current === current) {
-        setMetrics(m.data);
-        setCatalog(c.data);
-      }
-    } catch (e) {
-      if (session.current === current) setResult(errorText(e));
-    } finally {
-      if (session.current === current) setBusy(false);
-    }
-  }
-  const sum = (k: 'attempts' | 'success' | 'promptTokens' | 'completionTokens') =>
-    metrics?.providers.reduce((a, p) => a + p[k], 0) ?? 0;
-  const connected = config !== null;
-  const cards = [
-    ['Requests', metrics ? number(sum('attempts')) : '—'],
-    ['Successful', metrics ? number(sum('success')) : '—'],
-    ['Active / queued', metrics ? metrics.scheduler.active + ' / ' + metrics.scheduler.queued : '—'],
-    ['Measured tokens', metrics ? number(sum('promptTokens') + sum('completionTokens')) : '—'],
-    ['Configured models', catalog ? number(catalog.models.length) : '—'],
-  ];
+  const baseUrl = window.location.port === '5173' ? 'http://127.0.0.1:8787' : window.location.origin;
   return (
-    <main>
-      <header>
-        <div>
-          <div className="tag">Observatory / inference</div>
-          <h1>
-            phaedra<span className="brand-dot">.</span>
-          </h1>
-          <p>Intelligence, connected.</p>
+    <div className="min-h-dvh min-w-0 w-full lg:grid lg:h-dvh lg:grid-cols-[224px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+      <aside className="flex min-w-0 flex-col border-b border-line bg-[#131313] lg:min-h-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
+        <div className="shell-header flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
+          <Brand />
+          <div className="lg:hidden">
+            <Pill active={state.connected}>{state.connected ? 'Connected' : 'Local'}</Pill>
+          </div>
         </div>
-        <div>
-          <div className="tag">Runtime connection</div>
-          <p className="status" role="status">
-            {status}
+        <div className="min-w-0 shrink-0 px-3 pt-4">
+          <p className="hidden px-3 pb-3 text-[10px] font-medium tracking-widest text-muted uppercase lg:block">
+            Workspace
           </p>
-        </div>
-      </header>
-      <section className="panel stack" aria-labelledby="auth-heading">
-        <h2 id="auth-heading">Local authentication</h2>
-        <div className="row">
-          <label htmlFor="key">Gateway token</label>
-          <input
-            id="key"
-            type="password"
-            autoComplete="off"
-            placeholder="PHAEDRA_TOKEN"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void refresh();
-            }}
-          />
-          <button type="button" disabled={!key || connecting} onClick={() => void refresh()}>
-            {connecting ? 'Connecting…' : 'Connect / refresh'}
-          </button>
-          <button type="button" className="secondary" onClick={disconnect}>
-            Disconnect
-          </button>
-        </div>
-        <small>The token stays in page memory. No background inference or browser storage.</small>
-      </section>
-      <div className="cards" aria-label="Gateway metrics">
-        {cards.map(([label, value]) => (
-          <div className="metric" key={label}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
-      </div>
-      <section className="panel stack">
-        <div>
-          <div className="tag">01 / runtime</div>
-          <h2>Providers and consumption</h2>
-          <p>
-            {metrics
-              ? 'Concurrency ' +
-                metrics.scheduler.active +
-                '/' +
-                metrics.scheduler.maxConcurrent +
-                ' · queue ' +
-                metrics.scheduler.queued +
-                '/' +
-                metrics.scheduler.maxQueue +
-                (metrics.metricsWriteFailed ? ' · WARNING: metrics persistence failed' : '')
-              : 'Connect to load actual counters.'}
-          </p>
-        </div>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                {[
-                  'Provider',
-                  'Cost policy',
-                  'Attempts',
-                  'OK',
-                  'Errors',
-                  'Today',
-                  'Minute',
-                  'Mean latency',
-                  'Last HTTP',
-                  'Cooldown',
-                ].map((h) => (
-                  <th key={h} scope="col">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {metrics?.providers.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.id}</td>
-                  <td>{p.free ? 'zero-cost configured' : 'paid'}</td>
-                  <td>{p.attempts}</td>
-                  <td>{p.success}</td>
-                  <td>{p.failures}</td>
-                  <td>{p.daily}</td>
-                  <td>{p.minuteCount ?? 0}</td>
-                  <td>{p.attempts ? Math.round(p.totalLatencyMs / p.attempts) + ' ms' : '—'}</td>
-                  <td>{p.lastStatus ?? '—'}</td>
-                  <td>
-                    {p.cooldownUntil > Date.now() ? new Date(p.cooldownUntil).toLocaleTimeString() : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <small>
-          Local counters only. Provider prices, remaining credits and token usage are not guessed.
-        </small>
-      </section>
-      <div className="split">
-        <section className="panel stack">
-          <div>
-            <div className="tag">02 / models</div>
-            <h2>Catalog and routes</h2>
-            <p>Exact IDs and virtual policy candidates.</p>
-          </div>
-          <pre>
-            {catalog
-              ? catalog.models
-                  .map(
-                    (m) =>
-                      m.id +
-                      ' · ' +
-                      (m.localInference ? 'local' : 'cloud/relay') +
-                      ' · ' +
-                      (m.free ? 'free configured' : 'paid'),
-                  )
-                  .join('\n') || 'No models'
-              : 'Not connected'}
-          </pre>
-          <pre>
-            {catalog
-              ? catalog.routes.map((r) => r.id + ' → ' + r.candidates.join(' → ')).join('\n') ||
-                'No virtual routes'
-              : 'Not connected'}
-          </pre>
-        </section>
-        <section className="panel stack">
-          <div>
-            <div className="tag">03 / benchmark</div>
-            <h2>Run an inference</h2>
-            <p>One explicit request. No automated billing or quality claims.</p>
-          </div>
-          <label htmlFor="model">Model</label>
-          <select
-            id="model"
-            value={model}
-            onChange={(e) => {
-              setModel(e.target.value);
-              setConsent(false);
-            }}
+          <nav
+            aria-label="Console"
+            className="grid grid-cols-2 gap-1 pb-3 sm:grid-cols-3 lg:flex lg:flex-col"
           >
-            <option value="">{connected ? 'Choose explicitly' : 'Connect first'}</option>
-            {catalog?.models.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.id + (m.free ? '' : ' (paid)')}
-              </option>
+            {pages.map((p) => (
+              <button
+                key={p.id}
+                aria-current={page === p.id ? 'page' : undefined}
+                className={'nav-link min-w-0 w-full ' + (page === p.id ? 'nav-active' : '')}
+                onClick={() => navigate(p.id)}
+              >
+                <Icon name={p.icon} />
+                <span>{p.name}</span>
+                {page === p.id && <Icon name="arrow" className="ml-auto hidden size-3 text-muted lg:block" />}
+              </button>
             ))}
-            {catalog?.routes.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.id} (policy)
-              </option>
-            ))}
-          </select>
-          <label htmlFor="prompt">Prompt</label>
-          <textarea
-            id="prompt"
-            rows={3}
-            maxLength={16000}
-            value={prompt}
-            onChange={(e) => {
-              setPrompt(e.target.value);
-              setConsent(false);
-            }}
-          />
-          <label className="row">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> I
-            authorize this request and its provider cost / data transfer.
-          </label>
-          <button
-            type="button"
-            disabled={!connected || !consent || !model || busy}
-            onClick={() => void benchmark()}
-          >
-            {busy ? 'Running…' : 'Run benchmark'}
-          </button>
-          <pre aria-live="polite">{result}</pre>
-        </section>
-      </div>
-      <section className="panel stack">
-        <div>
-          <div className="tag">04 / configuration</div>
-          <h2>Validate a configuration draft</h2>
-          <p>
-            Review or edit the active safe configuration, validate without network calls, then export.
-            Applying a draft requires replacing gateway.json locally and restarting.
-          </p>
+          </nav>
         </div>
-        <label htmlFor="draft">Configuration JSON</label>
-        <textarea
-          id="draft"
-          rows={15}
-          spellCheck={false}
-          autoComplete="off"
-          value={draft}
-          onChange={(e) => {
-            draftVersion.current++;
-            setDraft(e.target.value);
-            setValidated(null);
-            setValidation('Draft changed; validate again.');
-          }}
-          placeholder="Connect and load configuration."
+        <div className="mt-auto hidden shrink-0 space-y-4 p-4 lg:block">
+          <div className="rounded-md border border-line bg-base p-3">
+            <div className="flex items-center gap-2 text-xs">
+              <span className={'connection-dot ' + (state.connected ? 'connected' : '')} />
+              {state.connected ? 'Gateway connected' : 'Local gateway'}
+            </div>
+            <p className="mt-2 break-all font-mono text-[10px] text-muted">{baseUrl}</p>
+          </div>
+          <a
+            href="https://github.com/Nxkoo/Phaedra"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between px-1 text-xs text-muted hover:text-ink"
+          >
+            Documentation <Icon name="external" className="size-3" />
+          </a>
+        </div>
+      </aside>
+      <div className="min-w-0 lg:flex lg:min-h-0 lg:flex-col">
+        <header className="shell-header flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6 xl:px-8">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-muted">Workspace</span>
+            <Icon name="arrow" className="size-3 text-muted" />
+            <span className="text-ink">{currentPage.name}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 hidden items-center gap-2 text-xs text-muted sm:flex">
+              <span className={'connection-dot ' + (state.connected ? 'connected' : '')} />
+              {state.connecting ? 'Connecting' : state.connected ? 'Connected' : 'Disconnected'}
+            </span>
+            <Button
+              icon="refresh"
+              aria-label="Refresh snapshot"
+              title="Refresh snapshot"
+              disabled={!state.connected || state.refreshing}
+              onClick={() => void state.refresh()}
+            >
+              {state.refreshing ? 'Refreshing…' : 'Refresh'}
+            </Button>
+            {state.connected && (
+              <Button icon="disconnect" onClick={disconnect}>
+                Disconnect
+              </Button>
+            )}
+          </div>
+        </header>
+        <main className="console-main flex w-full min-w-0 flex-col gap-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-medium tracking-[-0.04em]">{currentPage.name}</h1>
+            </div>
+            <CopyButton label="Copy API URL" value={baseUrl + '/v1'} />
+          </div>
+          {!state.connected && (
+            <section className="panel overflow-hidden" aria-label="Connect to gateway">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-md border border-line bg-raised">
+                    <Icon name="terminal" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-medium">Connect to gateway</h2>
+                  </div>
+                </div>
+              </div>
+              <form
+                className="space-y-3 p-5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void state.connect();
+                }}
+              >
+                <label htmlFor="gateway-token" className="block text-xs text-muted">
+                  Gateway token
+                </label>
+                <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                  <input
+                    id="gateway-token"
+                    type="password"
+                    autoComplete="off"
+                    className="field flex-1"
+                    placeholder="PHAEDRA_TOKEN"
+                    value={state.key}
+                    onChange={(e) => state.setKey(e.target.value)}
+                    disabled={state.connecting}
+                  />
+                  <Button type="submit" primary disabled={!state.key.trim() || state.connecting}>
+                    {state.connecting ? 'Connecting…' : 'Connect'}
+                  </Button>
+                </div>
+                <p className="text-xs leading-relaxed text-muted">
+                  Token: <code className="font-mono text-[#d0d0d0]">bun run --silent token</code>. Stored in
+                  memory only.
+                </p>
+              </form>
+            </section>
+          )}
+          {state.notice && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-md border border-[#555] bg-raised p-3 text-xs"
+            >
+              <Icon name="info" className="size-4 shrink-0" />
+              {state.notice}
+            </div>
+          )}
+          {state.metrics?.metricsWriteFailed && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-md border border-[#555] bg-raised p-3 text-xs"
+            >
+              <Icon name="info" className="size-4 shrink-0" />
+              Metrics could not be saved. Check local state.
+            </div>
+          )}
+          {page === 'overview' && <Overview state={state} inspect={setSelection} go={navigate} />}
+          {page === 'providers' && <Providers state={state} inspect={setSelection} />}
+          {page === 'models' && <Models state={state} inspect={setSelection} tryModel={tryModel} />}
+          {page === 'playground' && <Playground state={state} inspect={setSelection} />}
+          {page === 'config' && <Configuration state={state} />}
+        </main>
+      </div>
+      {selection && state.connected && (
+        <SelectionInspector
+          key={selection.kind + selection.id}
+          selection={selection}
+          state={state}
+          close={() => setSelection(null)}
+          tryModel={tryModel}
         />
-        <div className="row">
-          <button
-            type="button"
-            className="secondary"
-            disabled={!connected}
-            onClick={() => {
-              draftVersion.current++;
-              setDraft(JSON.stringify(config, null, 2));
-              setValidated(null);
-              setValidation('Draft loaded. Validate before exporting.');
-            }}
-          >
-            Load current
-          </button>
-          <button type="button" disabled={!connected} onClick={() => void validate()}>
-            Validate draft
-          </button>
-          <button type="button" className="secondary" disabled={!validated} onClick={download}>
-            Export gateway.json
-          </button>
-        </div>
-        <pre aria-live="polite">{validation}</pre>
-        <small>
-          Secrets and state file paths are excluded. Only environment-variable names may appear. Draft
-          validation does not change the running gateway or contact providers.
-        </small>
-      </section>
-      <p className="foot">
-        Local-first · no server-side tool execution · no automatic paid fallback · provider compatibility
-        depends on declared capabilities.
-      </p>
-    </main>
+      )}
+    </div>
   );
 }
 const root = document.getElementById('root');
