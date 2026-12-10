@@ -1,18 +1,19 @@
 import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-/** Vendors Swagger UI into dist/dashboard/docs so /docs works offline, without a CDN. */
-function swaggerUI(): Plugin {
-  const root = dirname(createRequire(import.meta.url).resolve('swagger-ui-dist/package.json'));
+/** Vendors the Scalar API reference into dist/dashboard/docs so /docs works offline, without a CDN. */
+function apiReference(): Plugin {
+  // A prebuilt browser bundle, not an importable module: copy it verbatim.
+  const bundle = fileURLToPath(
+    new URL('./node_modules/@scalar/api-reference/dist/browser/standalone.js', import.meta.url),
+  );
   return {
-    name: 'phaedra-swagger-ui',
+    name: 'phaedra-api-reference',
     apply: 'build',
     generateBundle() {
-      for (const file of ['swagger-ui.css', 'swagger-ui-bundle.js'])
-        this.emitFile({ type: 'asset', fileName: 'docs/' + file, source: readFileSync(join(root, file)) });
+      this.emitFile({ type: 'asset', fileName: 'docs/scalar.js', source: readFileSync(bundle) });
     },
   };
 }
@@ -20,7 +21,7 @@ function swaggerUI(): Plugin {
 const gateway = { target: 'http://127.0.0.1:8787', changeOrigin: true };
 
 export default defineConfig({
-  plugins: [tailwindcss(), swaggerUI()],
+  plugins: [tailwindcss(), apiReference()],
   root: 'ui',
   base: '/',
   build: { outDir: '../dist/dashboard', emptyOutDir: true },

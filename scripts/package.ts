@@ -31,7 +31,7 @@ function run(command: string, args: string[], cwd = process.cwd()) {
   if (p.error) throw p.error;
   if (p.status !== 0) throw Error('Packaging check failed: ' + command + ' ' + args.join(' '));
 }
-if (!existsSync('dist/dashboard/index.html') || !existsSync('dist/dashboard/docs/swagger-ui-bundle.js'))
+if (!existsSync('dist/dashboard/index.html') || !existsSync('dist/dashboard/docs/scalar.js'))
   run(process.execPath, ['run', 'build:ui']);
 for (const path of [
   'docs',
@@ -68,12 +68,16 @@ for (const dependency of [
   'react-dom',
   'scheduler',
   'tailwindcss',
-  'swagger-ui-dist',
+  '@scalar/api-reference',
 ]) {
   const root = join('node_modules', dependency),
     license = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map((n) => join(root, n)).find(existsSync);
   if (!license) throw Error('Missing bundled dependency license: ' + dependency);
-  cpSync(license, join(notices, dependency + '-LICENSE'));
+  const name = dependency.replace('/', '-');
+  cpSync(license, join(notices, name + '-LICENSE'));
+  // The Scalar browser bundle inlines its own dependencies; ship their notices too.
+  if (existsSync(join(root, 'THIRD_PARTY_NOTICES')))
+    cpSync(join(root, 'THIRD_PARTY_NOTICES'), join(notices, name + '-THIRD_PARTY_NOTICES'));
 }
 writeFileSync(
   join(target, 'BUILD.json'),
@@ -163,7 +167,7 @@ try {
     if (!health.ok) throw Error('Portable health failed');
     const page = await fetch(root + '/', { signal: AbortSignal.timeout(3000) });
     if (!page.ok || !(await page.text()).includes('Phaedra')) throw Error('Portable dashboard failed');
-    const docs = await fetch(root + '/docs/swagger-ui-bundle.js', { signal: AbortSignal.timeout(3000) });
+    const docs = await fetch(root + '/docs/scalar.js', { signal: AbortSignal.timeout(3000) });
     await docs.body?.cancel();
     if (!docs.ok) throw Error('Portable API reference failed');
     const result = await fetch(address + '/chat/completions', {

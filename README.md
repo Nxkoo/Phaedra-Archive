@@ -129,7 +129,7 @@ The SDK is installed in your client application, not required by Phaedra. Substi
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
 | /health | GET | Local liveness |
-| /docs | GET | Interactive API reference (Swagger UI) |
+| /docs | GET | Interactive API reference (Scalar) |
 | /openapi.json | GET | OpenAPI 3.1 document |
 | /v1/models | GET | Configured model IDs |
 | /v1/chat/completions | POST | OpenAI-compatible inference |
@@ -139,7 +139,7 @@ The SDK is installed in your client application, not required by Phaedra. Substi
 | /gateway/config | GET | Redacted configuration |
 | /gateway/config/validate | POST | Validate a configuration draft |
 
-See the [API reference](docs/API.md) for supported fields, streaming, and errors. With the gateway running, open `http://127.0.0.1:8787/docs` to browse and try every endpoint: click **Authorize** and paste the token.
+See the [API reference](docs/API.md) for supported fields, streaming, and errors. With the gateway running, open `http://127.0.0.1:8787/docs` to browse and try every endpoint: open an endpoint, click **Test Request** and paste the token in **Bearer Token**.
 
 ## CLI
 

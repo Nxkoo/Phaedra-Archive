@@ -41,7 +41,7 @@ release/              Release metadata and notes
 
 `createGateway` builds one Hono app per configuration. Every request passes `requestId → hostGuard → tokenAuth` before reaching a route module mounted by prefix (`/v1`, `/gateway`, console and docs pages). Errors are rendered in the dialect of the path: Anthropic shape for `/v1/messages`, OpenAI shape elsewhere. Route modules receive a `GatewayContext` (configuration, registry, usage store, scheduler) instead of reading globals, so each can be exercised with `app.request()` in tests.
 
-The OpenAPI document generates its request schemas from the same Zod schemas used for validation, so `/openapi.json` cannot drift from the code. Swagger UI is vendored into `dist/dashboard/docs` at build time; `/docs` works offline and never contacts a CDN or the swagger.io validator.
+The OpenAPI document generates its request schemas from the same Zod schemas used for validation, so `/openapi.json` cannot drift from the code. The Scalar API reference bundle is vendored into `dist/dashboard/docs` at build time and themed to match the console. `/docs` works offline; telemetry, the AI agent and developer tools are disabled, and the page's CSP (`connect-src 'self'`) blocks any third-party request.
 
 ## CLI
 

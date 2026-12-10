@@ -5,7 +5,8 @@ import { json } from '../respond.ts';
 
 const CONSOLE_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
-// Swagger UI sets a few style attributes from markup, so styles need 'unsafe-inline'; scripts stay 'self'.
+// The reference injects its styles at runtime, so styles need 'unsafe-inline'. Scripts stay 'self',
+// and connect-src 'self' blocks any request to third parties (telemetry, proxies, AI features).
 const DOCS_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 
@@ -37,37 +38,81 @@ export function consoleRoutes(root: string) {
 }
 
 const DOCS_HTML = `<!doctype html>
-<html lang="en">
+<html lang="en" class="dark-mode">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
     <title>Phaedra API reference</title>
-    <link rel="stylesheet" href="/docs/swagger-ui.css" />
   </head>
   <body>
-    <div id="swagger-ui"></div>
-    <script src="/docs/swagger-ui-bundle.js"></script>
+    <div id="app"></div>
+    <script src="/docs/scalar.js"></script>
     <script src="/docs/init.js"></script>
   </body>
 </html>
 `;
 
-// validatorUrl: null keeps Swagger UI from posting the spec to swagger.io;
-// the token is never persisted to localStorage.
-const DOCS_INIT = `window.ui = SwaggerUIBundle({
-  url: '/openapi.json',
-  dom_id: '#swagger-ui',
-  deepLinking: true,
-  displayRequestDuration: true,
-  persistAuthorization: false,
-  validatorUrl: null,
-});
+// Matches the console palette (ui/src/styles.css): neutral greys, no brand hue.
+const THEME = `
+:root {
+  --scalar-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --scalar-font-code: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --scalar-radius: 6px;
+  --scalar-radius-lg: 8px;
+}
+.dark-mode {
+  --scalar-background-1: #101010;
+  --scalar-background-2: #161616;
+  --scalar-background-3: #222222;
+  --scalar-background-accent: #2a2a2a;
+  --scalar-border-color: #2c2c2c;
+  --scalar-color-1: #ededed;
+  --scalar-color-2: #a0a0a0;
+  --scalar-color-3: #797979;
+  --scalar-color-accent: #ededed;
+  --scalar-button-1: #ededed;
+  --scalar-button-1-color: #101010;
+  --scalar-button-1-hover: #d0d0d0;
+  --scalar-sidebar-background-1: #101010;
+  --scalar-sidebar-border-color: #2c2c2c;
+  --scalar-sidebar-color-1: #ededed;
+  --scalar-sidebar-color-2: #a0a0a0;
+  --scalar-sidebar-color-active: #ededed;
+  --scalar-sidebar-item-hover-background: #1c1c1c;
+  --scalar-sidebar-item-active-background: #222222;
+  --scalar-sidebar-search-background: #161616;
+  --scalar-sidebar-search-border-color: #2c2c2c;
+  --scalar-scrollbar-color: #454545;
+  --scalar-scrollbar-color-active: #686868;
+}
 `;
 
-/** The OpenAPI document and a self-hosted Swagger UI (no CDN, works offline). */
+// Everything that could reach a third party is switched off; the CSP enforces it anyway.
+const DOCS_INIT = `Scalar.createApiReference('#app', ${JSON.stringify(
+  {
+    url: '/openapi.json',
+    darkMode: true,
+    theme: 'default',
+    customCss: THEME,
+    layout: 'modern',
+    telemetry: false,
+    showDeveloperTools: 'never',
+    agent: { disabled: true },
+    mcp: { disabled: true },
+    documentDownloadType: 'json',
+    defaultHttpClient: { targetKey: 'shell', clientKey: 'curl' },
+    authentication: { preferredSecurityScheme: 'bearerAuth' },
+    metaData: { title: 'Phaedra API reference' },
+  },
+  null,
+  2,
+)});
+`;
+
+/** The OpenAPI document and a self-hosted Scalar API reference (no CDN, works offline). */
 export function docsRoutes(root: string) {
   const document = openApiDocument();
-  const vendored = new Set(['swagger-ui.css', 'swagger-ui-bundle.js']);
   return new Hono()
     .get('/openapi.json', () => json(200, document))
     .get(
@@ -81,8 +126,5 @@ export function docsRoutes(root: string) {
           headers: { ...pageHeaders(DOCS_CSP), 'content-type': 'text/javascript' },
         }),
     )
-    .get('/docs/:file', (ctx) => {
-      const file = ctx.req.param('file');
-      return serveFile(root, vendored.has(file) ? 'docs/' + file : null, DOCS_CSP);
-    });
+    .get('/docs/scalar.js', () => serveFile(root, 'docs/scalar.js', DOCS_CSP));
 }

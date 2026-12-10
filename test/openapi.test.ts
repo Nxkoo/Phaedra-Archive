@@ -60,7 +60,7 @@ test('docs and spec are public; API stays protected; responses carry a request i
   assert.ok(spec.headers.get('x-request-id'));
   const docs = await app.request('http://localhost/docs');
   assert.equal(docs.status, 200);
-  assert.match(await docs.text(), /swagger-ui-bundle\.js/);
+  assert.match(await docs.text(), /scalar\.js/);
   assert.match(docs.headers.get('content-security-policy') ?? '', /script-src 'self'/);
   assert.equal((await app.request('http://localhost/docs/../gateway.json')).status, 401);
   assert.equal((await app.request('http://localhost/docs/other.js')).status, 404);
