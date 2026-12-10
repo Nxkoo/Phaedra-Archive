@@ -27,6 +27,8 @@ export type Run = {
   duration?: number;
   status?: number;
   resolvedModel?: string;
+  upstreamModel?: string;
+  finishReason?: string;
   compatibility?: string;
   usage?: unknown;
   answer?: string;
@@ -62,6 +64,9 @@ export function useConsole() {
   const [validating, setValidating] = useState(false);
   const [model, setModel] = useState('');
   const [prompt, setPrompt] = useState('Reply with OK.');
+  const [maxTokens, setMaxTokens] = useState('1024');
+  const tokenLimit = Number(maxTokens);
+  const validTokenLimit = Number.isInteger(tokenLimit) && tokenLimit >= 1 && tokenLimit <= 131072;
   const [consent, setConsent] = useState(false);
   const [runs, setRuns] = useState<Run[]>([]);
   const [busy, setBusy] = useState(false);
@@ -87,6 +92,7 @@ export function useConsole() {
     setValidating(false);
     setModel('');
     setPrompt('Reply with OK.');
+    setMaxTokens('1024');
     setConsent(false);
     setRuns([]);
     setBusy(false);
@@ -199,13 +205,18 @@ export function useConsole() {
     setPrompt(value);
     setConsent(false);
   }
+  function changeMaxTokens(value: string) {
+    setMaxTokens(value);
+    setConsent(false);
+  }
   async function benchmark() {
     const current = session.current;
-    if (!current || !config || !consent || !model || !prompt.trim() || running.current) return;
+    if (!current || !config || !consent || !model || !prompt.trim() || !validTokenLimit || running.current)
+      return;
     const request: InferenceRequest = {
       model,
       messages: [{ role: 'user', content: prompt }],
-      max_tokens: 64,
+      max_tokens: tokenLimit,
       stream: false,
     };
     const pending: Run = { id: ++runId.current, request, startedAt: Date.now(), phase: 'running' };
@@ -234,7 +245,9 @@ export function useConsole() {
         resolvedModel: response.headers.get('x-gateway-model') ?? model,
         compatibility: response.headers.get('x-gateway-compatibility') ?? 'native',
         usage: response.data.usage,
-        answer: response.data.choices[0]?.message.content ?? 'No text response',
+        upstreamModel: response.data.model,
+        finishReason: response.data.choices[0]?.finish_reason ?? undefined,
+        answer: response.data.choices[0]?.message.content ?? undefined,
       });
     } catch (error) {
       if (session.current !== current) return;
@@ -279,6 +292,9 @@ export function useConsole() {
     chooseModel,
     prompt,
     changePrompt,
+    maxTokens,
+    changeMaxTokens,
+    validTokenLimit,
     consent,
     setConsent,
     runs,

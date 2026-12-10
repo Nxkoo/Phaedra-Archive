@@ -39,8 +39,14 @@ export const validatedSchema = z.object({
   config: configViewSchema,
 });
 export const resultSchema = z.object({
+  model: z.string().optional(),
   usage: z.unknown().optional(),
-  choices: z.array(z.object({ message: z.object({ content: z.string().nullable().optional() }) })),
+  choices: z.array(
+    z.object({
+      finish_reason: z.string().nullable().optional(),
+      message: z.object({ content: z.string().nullable().optional() }),
+    }),
+  ),
 });
 const errorSchema = z.object({ error: z.object({ message: z.string().optional() }) });
 export type Metrics = z.infer<typeof metricsSchema>;

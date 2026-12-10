@@ -268,12 +268,19 @@ export const completionSchema = z
               .object({
                 role: z.literal('assistant'),
                 content: z.string().nullable().optional(),
-                tool_calls: z.array(toolCallSchema).optional(),
+                tool_calls: z.array(toolCallSchema).nullable().optional(),
               })
-              .passthrough()
-              .refine((m) => typeof m.content === 'string' || !!m.tool_calls?.length),
+              .passthrough(),
           })
-          .passthrough(),
+          .passthrough()
+          .refine(
+            ({ message, finish_reason }) =>
+              typeof message.content === 'string' ||
+              !!message.tool_calls?.length ||
+              finish_reason === 'length' ||
+              finish_reason === 'content_filter',
+            { path: ['message', 'content'] },
+          ),
       )
       .length(1),
     usage: usageSchema.nullable().optional(),

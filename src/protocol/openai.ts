@@ -3,6 +3,7 @@ import {
   chatSchema,
   completionSchema,
   fail,
+  record,
   usageSchema,
   type ChatRequest,
   type ChatCompletion,
@@ -21,8 +22,20 @@ export function validateChat(input: unknown): ChatRequest {
   return input as ChatRequest;
 }
 export function validateCompletion(input: unknown): ChatCompletion {
+  if (record(input)) {
+    const choice = Array.isArray(input.choices) ? input.choices[0] : null;
+    if (
+      input.error != null ||
+      (record(choice) && (choice.error != null || choice.finish_reason === 'error'))
+    ) {
+      throw fail(502, 'Provider reported a completion error', 'upstream_error');
+    }
+  }
   const r = completionSchema.safeParse(input);
-  if (!r.success) throw fail(502, 'Invalid upstream completion', 'upstream_error');
+  if (!r.success) {
+    const field = r.error.issues[0]?.path.join('.') || 'body';
+    throw fail(502, 'Invalid upstream completion: ' + field, 'upstream_error');
+  }
   return input as ChatCompletion;
 }
 export async function readBounded(
