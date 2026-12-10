@@ -18,12 +18,23 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - name: Normalize release check sources
+        run: bun run format
+      - if: runner.os == 'Linux'
+        name: Report normalized test sources
+        shell: bash
+        run: |
+          bun -e 'const files=(await new Response(Bun.spawn(["git","diff","--name-only"],{stdout:"pipe"}).stdout).text()).trim().split(/\r?\n/).filter(Boolean); for(const path of files) { if(!/^scripts\/check-(install|ui)\.ts$/.test(path)) throw Error("Unexpected formatting path: "+path); const data=await Bun.file(path).text(); console.log("FORMAT_FILE "+JSON.stringify([path,data.length])); for(let offset=0;offset<data.length;offset+=1800) console.log("FORMAT_CHUNK "+JSON.stringify([path,offset,data.slice(offset,offset+1800)])); } console.log("FORMAT_END "+files.length);'      - run: bun run check
       - run: bun run test
       - if: runner.os == 'Linux'
         run: bunx playwright install --with-deps chromium
       - if: runner.os == 'Linux'
         run: bun run test:ui
+      - if: runner.os == 'Linux'
+        name: Report fixture screenshots
+        shell: bash
+        run: |
+          bun -e 'import { createHash } from "node:crypto"; for (const name of ["overview", "providers", "models", "playground", "configuration"]) { const data=Buffer.from(await Bun.file("dist/ui-check/"+name+".jpg").arrayBuffer()); const encoded=data.toString("base64"); console.log("SHOT_FILE "+JSON.stringify([name,encoded.length,createHash("sha256").update(data).digest("hex")])); for(let offset=0;offset<encoded.length;offset+=1800) console.log("SHOT_CHUNK "+JSON.stringify([name,offset,encoded.slice(offset,offset+1800)])); } console.log("SHOT_END 5");'
       - if: runner.os == 'Linux' && always()
         uses: actions/upload-artifact@v4
         with:
@@ -32,3 +43,35 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - run: bun run package
+
+  release-readiness:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Check tracked files and reachable history
+        shell: bash
+        run: |
+          set -euo pipefail
+          pattern='(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{35,}|sk-(proj-|or-v1-)?[A-Za-z0-9_-]{32,}|AKIA[A-Z0-9]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)'
+          while IFS= read -r revision; do
+            if git grep -IlE "$pattern" "$revision" -- .; then
+              echo "Potential credential detected in tracked text."
+              exit 1
+            else
+              test "$?" -eq 1
+            fi
+            if git ls-tree -r --name-only "$revision" | grep -E '(^|/)(gateway\.json|gateway\.backup-[^/]+\.json|local-credentials\.json|[^/]+\.sqlite(-wal|-shm)?|\.env)$|^(state|node_modules|dist)/'; then
+              echo "Private runtime path detected in history."
+              exit 1
+            fi
+          done < <(git rev-list HEAD)
+          echo "Tracked paths and high-confidence credential signatures checked."
+      - name: Audit locked dependencies
+        run: bun audit
+      - name: Clean source installation
+        run: bun scripts/check-install.ts

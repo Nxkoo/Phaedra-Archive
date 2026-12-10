@@ -13,6 +13,12 @@ The test suite covers request validation, local authentication, provider authori
 
 GitHub Actions runs the checks and portable package smoke tests on Windows, Linux, and macOS. See [CI results](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml) for the exact commit.
 
+## Release readiness
+
+CI checks tracked paths and common high-confidence credential signatures throughout the current commit's reachable history. This is a limited scan, not a comprehensive secret scanner or an external security audit. `bun audit` checks the locked package versions against the npm advisory service.
+
+The clean source installation check extracts a fresh Git archive into an isolated temporary directory, runs the actual interactive setup with a synthetic local endpoint, verifies that repeat setup preserves credentials and configuration, starts the managed launcher, tests authentication and HTTP inference, verifies SQLite persistence, and checks shutdown. It does not send live model inference or use external API keys.
+
 ## Browser checks
 
 After building the console, install the pinned Playwright Chromium browser and run:
