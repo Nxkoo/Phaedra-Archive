@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { createGateway } from '../src/gateway.ts';
+
+const token = 'fixture-ui-token-not-a-real-secret';
+let calls = 0;
+const upstream = Bun.serve({
+  hostname: '127.0.0.1',
+  port: 0,
+  fetch: async (request) => {
+    calls++;
+    const body = (await request.json()) as { model: string };
+    if (body.model === 'reject') {
+      return Response.json({ error: { message: 'Fixture failure' } }, { status: 400 });
+    }
+    return Response.json({
+      choices: [{ message: { role: 'assistant', content: 'Fixture response' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
+    });
+  },
+});
+const gateway = createGateway({
+  token,
+  providers: [
+    {
+      id: 'fixture',
+      type: 'openai',
+      baseUrl: 'http://127.0.0.1:' + upstream.port + '/v1',
+      models: ['example-model', 'reject'],
+      free: true,
+      localInference: true,
+      capabilities: { jsonSchema: true },
+    },
+  ],
+});
+const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: gateway.app.fetch });
+const output = 'dist/ui-check';
+mkdirSync(output, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (entry) => {
+    if (entry.type() === 'error' && !/\b(?:400|401)\b/.test(entry.text())) {
+      pageErrors.push(entry.text());
+    }
+  });
+  await page.goto('http://127.0.0.1:' + server.port);
+  await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
+  assert.equal(await page.title(), 'Phaedra');
+  const background = await page.locator('html').evaluate((element) => getComputedStyle(element).backgroundColor);
+  assert.equal(background, 'rgb(16, 16, 16)');
+  assert.equal(calls, 0);
+  await page.getByLabel('Gateway token', { exact: true }).fill('incorrect');
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await page.getByRole('alert').filter({ hasText: '401' }).waitFor();
+  await page.getByLabel('Gateway token', { exact: true }).fill(token);
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await page.getByRole('button', { name: 'Disconnect', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'fixture', exact: true }).waitFor();
+  await page.screenshot({ path: output + '/overview.png', fullPage: true });
+
+  const nav = page.getByRole('navigation', { name: 'Console' });
+  await nav.getByRole('button', { name: 'Models', exact: true }).click();
+  await page.getByLabel('Search models').fill('example-model');
+  await page.getByRole('button', { name: 'fixture/example-model', exact: true }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.getByRole('heading', { name: 'Declared capabilities' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByRole('row').filter({ hasText: 'fixture/example-model' }).getByRole('button', { name: 'Try', exact: true }).click();
+  await page.getByRole('heading', { name: 'Playground', exact: true }).waitFor();
+  const submit = page.getByRole('button', { name: 'Run inference', exact: true });
+  assert.equal(await submit.isEnabled(), false);
+  await page.getByRole('checkbox').check();
+  await submit.click();
+  await page.getByText('Fixture response', { exact: true }).waitFor();
+  assert.equal(calls, 1);
+  assert.equal(await submit.isEnabled(), false);
+  await page.getByRole('button', { name: 'Inspect request', exact: true }).click();
+  const inspector = page.getByRole('dialog');
+  await inspector.waitFor();
+  await inspector.getByRole('button', { name: 'Python', exact: true }).click();
+  await inspector.getByText('import urllib.request', { exact: false }).waitFor();
+  await inspector.getByRole('button', { name: 'TypeScript', exact: true }).click();
+  await inspector.getByText('const response = await fetch', { exact: false }).waitFor();
+  await inspector.getByRole('button', { name: 'cURL', exact: true }).click();
+  assert.ok(!(await inspector.innerText()).includes(token));
+  await page.screenshot({ path: output + '/request-inspector.png' });
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('combobox').selectOption('fixture/reject');
+  await page.getByRole('checkbox').check();
+  await submit.click();
+  await page.getByText('400 Error', { exact: true }).first().waitFor();
+  assert.equal(calls, 2);
+
+  await nav.getByRole('button', { name: 'Configuration', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: 'Configuration JSON' });
+  assert.ok((await editor.inputValue()).includes('example-model'));
+  assert.ok(!(await editor.inputValue()).includes(token));
+  await editor.fill('{invalid}');
+  await page.getByRole('button', { name: 'Validate', exact: true }).click();
+  await page.getByRole('button', { name: 'Validate', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Export JSON', exact: true }).isEnabled(), false);
+  await page.getByRole('button', { name: 'Load current', exact: true }).click();
+  await page.getByRole('button', { name: 'Validate', exact: true }).click();
+  await page.getByText('Valid configuration', { exact: false }).waitFor();
+  const downloaded = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export JSON', exact: true }).click();
+  const download = await downloaded;
+  assert.equal(download.suggestedFilename(), 'gateway.json');
+  const file = await download.path();
+  const exported = JSON.parse(await Bun.file(file).text());
+  assert.equal(exported.providers[0].id, 'fixture');
+  assert.ok(!('token' in exported));
+  assert.equal(calls, 2);
+
+  await nav.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  await page.screenshot({ path: output + '/mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
+  await page.getByRole('heading', { name: 'Connect to your gateway' }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
+  assert.equal(await page.getByLabel('Gateway token', { exact: true }).inputValue(), '');
+  assert.equal(await page.getByText('Fixture response', { exact: true }).count(), 0);
+  assert.deepEqual(pageErrors, []);
+  console.log('Browser checks passed: authentication, navigation, consent, inference, inspectors, export, mobile, disconnect.');
+} finally {
+  await browser.close();
+  await server.stop(true);
+  gateway.close();
+  await upstream.stop(true);
+}

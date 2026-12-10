@@ -60,7 +60,7 @@ const licenseUrl = 'https://raw.githubusercontent.com/oven-sh/bun/bun-v' + Bun.v
 const runtimeLicense = await fetch(licenseUrl, { signal: AbortSignal.timeout(30000), redirect: 'error' });
 if (!runtimeLicense.ok) throw Error('Cannot obtain exact Bun runtime license');
 writeFileSync(join(notices, 'bun-LICENSE.md'), await runtimeLicense.text());
-for (const dependency of ['hono', 'zod', 'react', 'react-dom', 'scheduler']) {
+for (const dependency of ['hono', 'zod', 'react', 'react-dom', 'scheduler', 'tailwindcss']) {
   const root = join('node_modules', dependency),
     license = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map((n) => join(root, n)).find(existsSync);
   if (!license) throw Error('Missing bundled dependency license: ' + dependency);
