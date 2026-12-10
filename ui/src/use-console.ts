@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  api, ApiError, metricsSchema, catalogSchema, configViewSchema, validatedSchema, resultSchema,
-  type Metrics, type Catalog, type ConfigView,
+  api,
+  ApiError,
+  metricsSchema,
+  catalogSchema,
+  configViewSchema,
+  validatedSchema,
+  resultSchema,
+  type Metrics,
+  type Catalog,
+  type ConfigView,
 } from './api.ts';
 
 type Session = { key: string; controller: AbortController };
@@ -24,7 +32,7 @@ export type Run = {
   answer?: string;
   error?: string;
 };
-const message = (error: unknown) => error instanceof Error ? error.message : 'Request failed';
+const message = (error: unknown) => (error instanceof Error ? error.message : 'Request failed');
 async function snapshot(session: Session) {
   const signal = session.controller.signal;
   const [metrics, catalog, config] = await Promise.all([
@@ -157,8 +165,11 @@ export function useConsole() {
     setValidation('Validating…');
     try {
       const response = await api(
-        current.key, '/gateway/config/validate', validatedSchema,
-        JSON.parse(draft), current.controller.signal,
+        current.key,
+        '/gateway/config/validate',
+        validatedSchema,
+        JSON.parse(draft),
+        current.controller.signal,
       );
       if (session.current !== current || draftVersion.current !== version) return;
       setValidated(response.data.config);
@@ -171,7 +182,9 @@ export function useConsole() {
   }
   function download() {
     if (!validated) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(validated, null, 2) + '\n'], { type: 'application/json' }));
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(validated, null, 2) + '\n'], { type: 'application/json' }),
+    );
     const a = document.createElement('a');
     a.href = url;
     a.download = 'gateway.json';
@@ -190,7 +203,10 @@ export function useConsole() {
     const current = session.current;
     if (!current || !config || !consent || !model || !prompt.trim() || running.current) return;
     const request: InferenceRequest = {
-      model, messages: [{ role: 'user', content: prompt }], max_tokens: 64, stream: false,
+      model,
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 64,
+      stream: false,
     };
     const pending: Run = { id: ++runId.current, request, startedAt: Date.now(), phase: 'running' };
     const start = performance.now();
@@ -199,22 +215,35 @@ export function useConsole() {
     setConsent(false);
     setRuns((previous) => [pending, ...previous].slice(0, 20));
     function finish(run: Run) {
-      setRuns((previous) => previous.map((item) => item.id === run.id ? run : item));
+      setRuns((previous) => previous.map((item) => (item.id === run.id ? run : item)));
     }
     try {
-      const response = await api(current.key, '/v1/chat/completions', resultSchema, request, current.controller.signal);
+      const response = await api(
+        current.key,
+        '/v1/chat/completions',
+        resultSchema,
+        request,
+        current.controller.signal,
+      );
       if (session.current !== current) return;
       finish({
-        ...pending, phase: 'success', duration: Math.round(performance.now() - start),
-        status: response.status, resolvedModel: response.headers.get('x-gateway-model') ?? model,
+        ...pending,
+        phase: 'success',
+        duration: Math.round(performance.now() - start),
+        status: response.status,
+        resolvedModel: response.headers.get('x-gateway-model') ?? model,
         compatibility: response.headers.get('x-gateway-compatibility') ?? 'native',
-        usage: response.data.usage, answer: response.data.choices[0]?.message.content ?? 'No text response',
+        usage: response.data.usage,
+        answer: response.data.choices[0]?.message.content ?? 'No text response',
       });
     } catch (error) {
       if (session.current !== current) return;
       finish({
-        ...pending, phase: 'error', duration: Math.round(performance.now() - start),
-        status: error instanceof ApiError ? error.status : undefined, error: message(error),
+        ...pending,
+        phase: 'error',
+        duration: Math.round(performance.now() - start),
+        status: error instanceof ApiError ? error.status : undefined,
+        error: message(error),
       });
     } finally {
       if (session.current === current) {
@@ -225,10 +254,36 @@ export function useConsole() {
     if (session.current === current) await refresh();
   }
   return {
-    key, setKey, connecting, refreshing, notice, updated, metrics, catalog, config,
-    connected: config !== null, connect, disconnect, refresh,
-    draft, validated, validation, validating, editDraft, loadDraft, validate, download,
-    model, chooseModel, prompt, changePrompt, consent, setConsent, runs, busy, benchmark,
+    key,
+    setKey,
+    connecting,
+    refreshing,
+    notice,
+    updated,
+    metrics,
+    catalog,
+    config,
+    connected: config !== null,
+    connect,
+    disconnect,
+    refresh,
+    draft,
+    validated,
+    validation,
+    validating,
+    editDraft,
+    loadDraft,
+    validate,
+    download,
+    model,
+    chooseModel,
+    prompt,
+    changePrompt,
+    consent,
+    setConsent,
+    runs,
+    busy,
+    benchmark,
   };
 }
 export type ConsoleState = ReturnType<typeof useConsole>;

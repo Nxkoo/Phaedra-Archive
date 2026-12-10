@@ -23,8 +23,16 @@ const icons = {
 export type IconName = keyof typeof icons;
 export function Icon({ name, className = 'size-4' }: { name: IconName; className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
-      strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
       <path d={icons[name]} />
     </svg>
   );
@@ -44,16 +52,30 @@ export function Brand() {
   );
 }
 export function Button({
-  children, icon, primary = false, className = '', type = 'button', ...props
+  children,
+  icon,
+  primary = false,
+  className = '',
+  type = 'button',
+  ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: IconName; primary?: boolean }) {
   return (
     <button type={type} className={'button ' + (primary ? 'button-primary ' : '') + className} {...props}>
-      {icon && <Icon name={icon} />}{children}
+      {icon && <Icon name={icon} />}
+      {children}
     </button>
   );
 }
-export function Panel({ title, description, action, children }: {
-  title: string; description?: string; action?: ReactNode; children: ReactNode;
+export function Panel({
+  title,
+  description,
+  action,
+  children,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section className="panel min-w-0">
@@ -110,8 +132,18 @@ export function Detail({ label, children }: { label: string; children: ReactNode
     </div>
   );
 }
-export function Inspector({ title, subtitle, badge, close, children }: {
-  title: string; subtitle: string; badge?: ReactNode; close: () => void; children: ReactNode;
+export function Inspector({
+  title,
+  subtitle,
+  badge,
+  close,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  badge?: ReactNode;
+  close: () => void;
+  children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -120,18 +152,31 @@ export function Inspector({ title, subtitle, badge, close, children }: {
     return () => dialog?.close();
   }, []);
   return (
-    <dialog ref={ref} className="inspector" aria-labelledby="inspector-title"
-      onCancel={(e) => { e.preventDefault(); close(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <dialog
+      ref={ref}
+      className="inspector"
+      aria-labelledby="inspector-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
       <div className="flex min-h-full flex-col">
         <header className="border-b border-line p-5">
           <div className="mb-5 flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs text-muted"><Icon name="activity" /> Inspector</span>
+            <span className="flex items-center gap-2 text-xs text-muted">
+              <Icon name="activity" /> Inspector
+            </span>
             <Button aria-label="Close inspector" icon="close" onClick={close} />
           </div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="inspector-title" className="break-words text-lg font-medium tracking-tight">{title}</h2>
+              <h2 id="inspector-title" className="break-words text-lg font-medium tracking-tight">
+                {title}
+              </h2>
               <p className="mt-1 text-xs text-muted">{subtitle}</p>
             </div>
             {badge}
@@ -145,38 +190,71 @@ export function Inspector({ title, subtitle, badge, close, children }: {
 export function RunStatus({ run }: { run: Run }) {
   return (
     <Pill active={run.phase === 'success'}>
-      {run.phase === 'running' ? 'Running' : run.phase === 'success' ? (run.status ?? 200) + ' OK' : run.status ? run.status + ' Error' : 'Failed'}
+      {run.phase === 'running'
+        ? 'Running'
+        : run.phase === 'success'
+          ? (run.status ?? 200) + ' OK'
+          : run.status
+            ? run.status + ' Error'
+            : 'Failed'}
     </Pill>
   );
 }
 export function CodeTabs({ request }: { request: InferenceRequest }) {
   const [language, setLanguage] = useState<'cURL' | 'Python' | 'TypeScript'>('cURL');
-  const endpoint = window.location.port === '5173'
-    ? 'http://127.0.0.1:8787/v1/chat/completions'
-    : window.location.origin + '/v1/chat/completions';
+  const endpoint =
+    window.location.port === '5173'
+      ? 'http://127.0.0.1:8787/v1/chat/completions'
+      : window.location.origin + '/v1/chat/completions';
   const payload = JSON.stringify(request, null, 2);
   const shell = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
   const codes = {
-    cURL: 'curl -X POST ' + shell(endpoint) + ' \\\n  -H "Authorization: Bearer $PHAEDRA_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d ' + shell(payload),
-    Python: 'import os\nimport json\nimport urllib.request\n\npayload = json.loads(' + JSON.stringify(payload) + ')\nrequest = urllib.request.Request(\n    ' + JSON.stringify(endpoint) + ',\n    data=json.dumps(payload).encode(),\n    headers={\n        "Authorization": "Bearer " + os.environ["PHAEDRA_TOKEN"],\n        "Content-Type": "application/json",\n    },\n)\nwith urllib.request.urlopen(request) as response:\n    print(response.read().decode())',
-    TypeScript: 'const response = await fetch(' + JSON.stringify(endpoint) + ', {\n  method: "POST",\n  headers: {\n    Authorization: "Bearer " + process.env.PHAEDRA_TOKEN,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(' + payload + '),\n});\nconsole.log(await response.json());',
+    cURL:
+      'curl -X POST ' +
+      shell(endpoint) +
+      ' \\\n  -H "Authorization: Bearer $PHAEDRA_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d ' +
+      shell(payload),
+    Python:
+      'import os\nimport json\nimport urllib.request\n\npayload = json.loads(' +
+      JSON.stringify(payload) +
+      ')\nrequest = urllib.request.Request(\n    ' +
+      JSON.stringify(endpoint) +
+      ',\n    data=json.dumps(payload).encode(),\n    headers={\n        "Authorization": "Bearer " + os.environ["PHAEDRA_TOKEN"],\n        "Content-Type": "application/json",\n    },\n)\nwith urllib.request.urlopen(request) as response:\n    print(response.read().decode())',
+    TypeScript:
+      'const response = await fetch(' +
+      JSON.stringify(endpoint) +
+      ', {\n  method: "POST",\n  headers: {\n    Authorization: "Bearer " + process.env.PHAEDRA_TOKEN,\n    "Content-Type": "application/json",\n  },\n  body: JSON.stringify(' +
+      payload +
+      '),\n});\nconsole.log(await response.json());',
   };
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-base">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-2">
         <div className="flex flex-wrap gap-1" role="group" aria-label="Request language">
           {(['cURL', 'Python', 'TypeScript'] as const).map((name) => (
-            <button key={name} type="button" aria-pressed={language === name}
-              className={'rounded px-2.5 py-1.5 text-xs ' + (language === name ? 'bg-raised text-ink' : 'text-muted hover:text-ink')}
-              onClick={() => setLanguage(name)}>{name}</button>
+            <button
+              key={name}
+              type="button"
+              aria-pressed={language === name}
+              className={
+                'rounded px-2.5 py-1.5 text-xs ' +
+                (language === name ? 'bg-raised text-ink' : 'text-muted hover:text-ink')
+              }
+              onClick={() => setLanguage(name)}
+            >
+              {name}
+            </button>
           ))}
         </div>
         <CopyButton value={codes[language]} />
       </div>
       <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 font-mono text-xs">
-        <Pill>POST</Pill><span className="text-muted">/v1/chat/completions</span>
+        <Pill>POST</Pill>
+        <span className="text-muted">/v1/chat/completions</span>
       </div>
-      <pre className="max-h-[32rem] overflow-auto p-4 font-mono text-xs leading-6 text-[#d0d0d0]">{codes[language]}</pre>
+      <pre className="max-h-[32rem] overflow-auto p-4 font-mono text-xs leading-6 text-[#d0d0d0]">
+        {codes[language]}
+      </pre>
     </div>
   );
 }

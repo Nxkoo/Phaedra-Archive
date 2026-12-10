@@ -50,7 +50,9 @@ try {
   await page.goto('http://127.0.0.1:' + server.port);
   await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
   assert.equal(await page.title(), 'Phaedra');
-  const background = await page.locator('html').evaluate((element) => getComputedStyle(element).backgroundColor);
+  const background = await page
+    .locator('html')
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
   assert.equal(background, 'rgb(16, 16, 16)');
   assert.equal(calls, 0);
   await page.getByLabel('Gateway token', { exact: true }).fill('incorrect');
@@ -70,7 +72,11 @@ try {
   await page.getByRole('heading', { name: 'Declared capabilities' }).waitFor();
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
-  await page.getByRole('row').filter({ hasText: 'fixture/example-model' }).getByRole('button', { name: 'Try', exact: true }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'fixture/example-model' })
+    .getByRole('button', { name: 'Try', exact: true })
+    .click();
   await page.getByRole('heading', { name: 'Playground', exact: true }).waitFor();
   const submit = page.getByRole('button', { name: 'Run inference', exact: true });
   assert.equal(await submit.isEnabled(), false);
@@ -128,7 +134,9 @@ try {
   assert.equal(await page.getByLabel('Gateway token', { exact: true }).inputValue(), '');
   assert.equal(await page.getByText('Fixture response', { exact: true }).count(), 0);
   assert.deepEqual(pageErrors, []);
-  console.log('Browser checks passed: authentication, navigation, consent, inference, inspectors, export, mobile, disconnect.');
+  console.log(
+    'Browser checks passed: authentication, navigation, consent, inference, inspectors, export, mobile, disconnect.',
+  );
 } finally {
   await browser.close();
   await server.stop(true);

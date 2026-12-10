@@ -10,22 +10,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.5'
-      - run: bun install
-      - name: Normalize development sources
-        shell: bash
-        run: bun run format
-      - name: Report generated lockfile and formatting
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          bun -e 'const files = (await new Response(Bun.spawn(["git","diff","--name-only"],{stdout:"pipe"}).stdout).text()).trim().split(/\r?\n/).filter(Boolean); for (const path of files) { if (!/^(bun\.lock|src\/|ui\/src\/|test\/|scripts\/|vite\.config\.ts$)/.test(path)) throw Error("Unexpected path "+path); const content=await Bun.file(path).text(); console.log("FORMAT_FILE "+JSON.stringify([path,content.length])); for(let offset=0;offset<content.length;offset+=3000) console.log("FORMAT_CHUNK "+JSON.stringify([path,offset,content.slice(offset,offset+3000)])); } console.log("FORMAT_END "+files.length);'
+      - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run test
       - if: runner.os == 'Linux'

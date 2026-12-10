@@ -47,7 +47,10 @@ export type Metrics = z.infer<typeof metricsSchema>;
 export type Catalog = z.infer<typeof catalogSchema>;
 export type ConfigView = z.infer<typeof configViewSchema>;
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
