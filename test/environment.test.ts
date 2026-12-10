@@ -19,7 +19,5 @@ test('routing namespace and gateway authentication token are reserved', () => {
   };
   const token = 'a'.repeat(32);
   assert.throws(() => validateConfig({ token, providers: [{ ...provider, id: 'phaedra' }] }));
-  assert.throws(() =>
-    validateConfig({ token, providers: [{ ...provider, tokenEnv: 'PHAEDRA_TOKEN' }] }),
-  );
+  assert.throws(() => validateConfig({ token, providers: [{ ...provider, tokenEnv: 'PHAEDRA_TOKEN' }] }));
 });

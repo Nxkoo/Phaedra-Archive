@@ -34,7 +34,10 @@ test('setup creates distinct local secrets once and never rotates them', (t) => 
     original = readFileSync(credentialPath(root), 'utf8');
   assert.equal(a.PHAEDRA_TOKEN.length, 64);
   assert.notEqual(a.PHAEDRA_TOKEN, a.OPENCODE_PASSWORD);
-  const b = ensureLocalCredentials(root, { PHAEDRA_TOKEN: 'z'.repeat(64), OPENCODE_PASSWORD: 'p'.repeat(64) });
+  const b = ensureLocalCredentials(root, {
+    PHAEDRA_TOKEN: 'z'.repeat(64),
+    OPENCODE_PASSWORD: 'p'.repeat(64),
+  });
   assert.deepEqual(a, b);
   assert.equal(readFileSync(credentialPath(root), 'utf8'), original);
 });
