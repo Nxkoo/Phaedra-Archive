@@ -24,11 +24,6 @@ jobs:
         run: bunx playwright install --with-deps chromium
       - if: runner.os == 'Linux'
         run: bun run test:ui
-      - if: runner.os == 'Linux'
-        name: Report fixture screenshots
-        shell: bash
-        run: |
-          bun -e 'import { createHash } from "node:crypto"; for (const name of ["overview", "providers", "models", "playground", "configuration"]) { const data=Buffer.from(await Bun.file("dist/ui-check/"+name+".jpg").arrayBuffer()); const encoded=data.toString("base64"); console.log("SHOT_FILE "+JSON.stringify([name,encoded.length,createHash("sha256").update(data).digest("hex")])); for(let offset=0;offset<encoded.length;offset+=1800) console.log("SHOT_CHUNK "+JSON.stringify([name,offset,encoded.slice(offset,offset+1800)])); } console.log("SHOT_END 5");'
       - if: runner.os == 'Linux' && always()
         uses: actions/upload-artifact@v4
         with:

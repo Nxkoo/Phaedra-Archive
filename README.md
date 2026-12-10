@@ -23,6 +23,31 @@ Applications / Agents / SDKs
  Local models   Authorized cloud models
 ```
 
+![Phaedra console overview](docs/screenshots/overview.jpg)
+
+<details>
+<summary>Console screenshots</summary>
+
+**Providers**
+
+![Providers](docs/screenshots/providers.jpg)
+
+**Models**
+
+![Models and virtual routes](docs/screenshots/models.jpg)
+
+**Playground**
+
+![Request and response](docs/screenshots/playground.jpg)
+
+**Configuration**
+
+![Configuration editor](docs/screenshots/configuration.jpg)
+
+</details>
+
+Screenshots captured from the running console with a synthetic local provider.
+
 ## Features
 
 - OpenAI-compatible chat completions and model listing; Anthropic-compatible messages.

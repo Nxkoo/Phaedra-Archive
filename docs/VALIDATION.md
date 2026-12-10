@@ -28,7 +28,7 @@ bunx playwright install chromium
 bun run test:ui
 ```
 
-The browser test starts an isolated local gateway and a synthetic provider, exercises authentication, navigation, filtering, request consent, inspectors, configuration validation and export, and disconnect behavior. It also checks the compact viewport and captures fixture-only screenshots under `dist/ui-check/`. CI runs this check on Linux. No live accounts or external inference are used.
+The browser test starts an isolated local gateway and a synthetic provider, exercises authentication, navigation, filtering, request consent, inspectors, configuration validation and export, and disconnect behavior. It also checks the compact viewport and captures fixture-only screenshots under `dist/ui-check/`. CI runs this check on Linux. The README screenshots are captured by this browser check from the running application, using only synthetic provider data. No live accounts or external inference are used.
 
 ## Portable distribution
 
