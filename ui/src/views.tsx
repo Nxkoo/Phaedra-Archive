@@ -52,11 +52,6 @@ export function Providers({
   return (
     <Panel
       title="Providers"
-      description={
-        compact
-          ? 'Usage and availability across your configured endpoints.'
-          : 'Local counters, cost policies and upstream responses.'
-      }
       action={
         !compact && (
           <div className="relative w-full sm:w-56">
@@ -123,16 +118,11 @@ export function Providers({
       ) : (
         <Empty
           icon="providers"
-          title={state.connected ? 'No matching providers' : 'No provider data'}
-          text={
-            state.connected
-              ? 'Adjust your filter or add a provider to gateway.json.'
-              : 'Connect to a local gateway to see provider metrics.'
-          }
+          title={state.connected ? 'No matching providers' : 'Not connected'}
         />
       )}
       <div className="border-t border-line px-5 py-3 text-[11px] text-muted">
-        Attempt counters are local measurements, not upstream balances or billing guarantees.
+        Local usage counters. Upstream balances unavailable.
       </div>
     </Panel>
   );
@@ -150,7 +140,7 @@ export function Activity({
   return (
     <Panel
       title="Recent requests"
-      description="Inference requests from this browser session."
+      description="Playground session"
       action={<Pill>{state.runs.length} recorded</Pill>}
     >
       {runs.length ? (
@@ -198,14 +188,10 @@ export function Activity({
           </table>
         </div>
       ) : (
-        <Empty
-          icon="activity"
-          title="No requests in this session"
-          text="Run an inference in Playground to inspect its response, duration and request payload."
-        />
+        <Empty icon="activity" title="No requests" />
       )}
       <div className="border-t border-line px-5 py-3 text-[11px] text-muted">
-        Only the latest 20 playground requests are kept in memory. Disconnecting or reloading clears them.
+        Last 20 requests. Cleared on disconnect or reload.
       </div>
     </Panel>
   );
@@ -226,16 +212,16 @@ export function Overview({
     failures = total('failures');
   const tokens = state.metrics ? (total('promptTokens') ?? 0) + (total('completionTokens') ?? 0) : undefined;
   const cards = [
-    { label: 'Total attempts', value: attempts, hint: 'Persisted gateway counters' },
+    { label: 'Total attempts', value: attempts, hint: 'All time' },
     {
       label: 'Successful',
       value: successes,
       hint: attempts
-        ? (((successes ?? 0) / attempts) * 100).toFixed(1) + '% of attempts'
-        : 'No rate available',
+        ? (((successes ?? 0) / attempts) * 100).toFixed(1) + '% success rate'
+        : '—',
     },
-    { label: 'Failed', value: failures, hint: 'Upstream or request failures' },
-    { label: 'Measured tokens', value: tokens, hint: 'Reported input + output' },
+    { label: 'Failed', value: failures, hint: 'All time' },
+    { label: 'Measured tokens', value: tokens, hint: 'Input + output' },
   ];
   return (
     <div className="space-y-5">
@@ -259,7 +245,6 @@ export function Overview({
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel
           title="Runtime"
-          description="Current scheduler snapshot"
           action={<Pill active={state.connected}>{state.connected ? 'Connected' : 'Offline'}</Pill>}
         >
           <div className="space-y-6 p-5">
@@ -279,7 +264,7 @@ export function Overview({
             <span className="font-mono">{state.updated ? time(state.updated) : 'Not connected'}</span>
           </div>
         </Panel>
-        <Panel title="Model catalog" description="Configured inference endpoints">
+        <Panel title="Model catalog">
           <div className="grid grid-cols-2 gap-4 p-5">
             <div>
               <p className="text-xs text-muted">Models</p>
@@ -341,7 +326,6 @@ export function Models({
     <div className="space-y-5">
       <Panel
         title="Models"
-        description="Exact model IDs advertised by the gateway."
         action={<Pill>{state.catalog?.models.length ?? 0} models</Pill>}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -416,16 +400,11 @@ export function Models({
         ) : (
           <Empty
             icon="models"
-            title="No models to display"
-            text={
-              state.connected
-                ? 'Change the search or location filter.'
-                : 'Connect to load the configured model catalog.'
-            }
+            title={state.connected ? 'No matching models' : 'Not connected'}
           />
         )}
       </Panel>
-      <Panel title="Virtual routes" description="Ordered candidates for each routing policy.">
+      <Panel title="Virtual routes">
         {state.catalog?.routes.length ? (
           <div className="divide-y divide-line">
             {state.catalog.routes.map((route) => (
@@ -443,11 +422,7 @@ export function Models({
             ))}
           </div>
         ) : (
-          <Empty
-            icon="models"
-            title="No active virtual routes"
-            text="Routes appear when eligible zero-cost models are configured."
-          />
+          <Empty icon="models" title="No active routes" text="Requires an eligible zero-cost model." />
         )}
       </Panel>
     </div>
@@ -508,8 +483,7 @@ export function Playground({
                 disabled={!state.connected || state.busy}
               />
               <span>
-                I authorize this request, its provider cost, and data transfer. Only one request will be
-                submitted.
+                Authorize one request, including provider costs and data transfer.
               </span>
             </label>
             <Button
@@ -527,7 +501,6 @@ export function Playground({
         </Panel>
         <Panel
           title="Response"
-          description="Measured result of the latest request"
           action={latest && <RunStatus run={latest} />}
         >
           {latest ? (
@@ -551,11 +524,7 @@ export function Playground({
               </div>
             </div>
           ) : (
-            <Empty
-              icon="terminal"
-              title="Waiting for a request"
-              text="Choose a model, enter a prompt and explicitly authorize an inference to see its response here."
-            />
+            <Empty icon="terminal" title="No response" />
           )}
         </Panel>
       </div>
@@ -568,7 +537,6 @@ export function Configuration({ state }: { state: ConsoleState }) {
     <div className="space-y-5">
       <Panel
         title="Configuration draft"
-        description="Redacted configuration. Validate locally before exporting."
         action={<Pill>{state.validated ? 'Validated' : 'Draft'}</Pill>}
       >
         <div className="space-y-4 p-5">
@@ -597,7 +565,7 @@ export function Configuration({ state }: { state: ConsoleState }) {
             spellCheck={false}
             autoComplete="off"
             className="field resize-y font-mono text-xs leading-6"
-            placeholder="Connect to load the current configuration…"
+            placeholder="Not connected"
             value={state.draft}
             onChange={(e) => state.editDraft(e.target.value)}
             disabled={!state.connected}
@@ -614,8 +582,8 @@ export function Configuration({ state }: { state: ConsoleState }) {
       <div className="flex items-start gap-3 text-xs leading-relaxed text-muted">
         <Icon name="info" className="mt-0.5 size-4 shrink-0" />
         <p>
-          Validation does not contact providers or change the running gateway. Export the validated file,
-          replace gateway.json locally and restart to apply changes. Secrets and state paths are excluded.
+          To apply, replace gateway.json and restart. Validation is offline; exports exclude secrets and
+          state paths.
         </p>
       </div>
     </div>
@@ -666,7 +634,7 @@ function ModelInspector({
   return (
     <Inspector
       title={model.id}
-      subtitle="Configured model"
+      subtitle="Model"
       badge={<Pill>{model.localInference ? 'Local' : 'Cloud / relay'}</Pill>}
       close={close}
     >
@@ -716,7 +684,7 @@ export function SelectionInspector({
   return (
     <Inspector
       title={provider.id}
-      subtitle="Provider snapshot"
+      subtitle="Provider"
       badge={<Pill>{provider.free ? 'Zero-cost' : 'Paid'}</Pill>}
       close={close}
     >
@@ -734,7 +702,7 @@ export function SelectionInspector({
         <Detail label="Cooldown until">
           {provider.cooldownUntil > (state.updated ?? Date.now())
             ? new Date(provider.cooldownUntil).toLocaleString()
-            : 'None at snapshot'}
+            : 'None'}
         </Detail>
         <Detail label="Models">{providerModels.length}</Detail>
       </dl>
@@ -756,7 +724,7 @@ export function SelectionInspector({
         </div>
       </div>
       <p className="text-xs leading-relaxed text-muted">
-        These are local ledger measurements, not provider health checks or remaining credit estimates.
+        Local usage counters only.
       </p>
     </Inspector>
   );

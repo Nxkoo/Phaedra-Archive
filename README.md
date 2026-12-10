@@ -1,12 +1,10 @@
 # Phaedra
 
-**Intelligence, connected.**
-
 [![CI](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/runtime-Bun-black)](https://bun.com)
 
-Phaedra is a local-first, provider-agnostic AI inference gateway. It gives applications one authenticated endpoint for compatible local and remote models, with configurable routing, persistent usage budgets, and a minimal local console.
+Local-first inference gateway for local and remote models. OpenAI- and Anthropic-compatible APIs, model routing, SQLite usage limits, and a web console.
 
 Created and maintained by [Nxkoo](https://github.com/Nxkoo).
 
@@ -29,7 +27,7 @@ Applications / Agents / SDKs
 - Configurable providers, explicit model allowlists, and free-only virtual routes.
 - Persistent SQLite usage counters, request limits, bounded concurrency, and cooldowns.
 - Streaming and client-side function calls for compatible providers.
-- A monochrome React console: provider and model inspection, request playground, metrics, and configuration drafts.
+- Web console with provider metrics, model catalog, playground, and configuration export.
 - Optional managed OpenCode V2 text adapter.
 - A standalone Phaedra executable for Windows, Linux, and macOS.
 

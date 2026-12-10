@@ -58,7 +58,7 @@ export function useConsole() {
   const [config, setConfig] = useState<ConfigView | null>(null);
   const [draft, setDraft] = useState('');
   const [validated, setValidated] = useState<ConfigView | null>(null);
-  const [validation, setValidation] = useState('No validated draft.');
+  const [validation, setValidation] = useState('Not validated.');
   const [validating, setValidating] = useState(false);
   const [model, setModel] = useState('');
   const [prompt, setPrompt] = useState('Reply with OK.');
@@ -83,7 +83,7 @@ export function useConsole() {
     setConfig(null);
     setDraft('');
     setValidated(null);
-    setValidation('No validated draft.');
+    setValidation('Not validated.');
     setValidating(false);
     setModel('');
     setPrompt('Reply with OK.');
@@ -135,9 +135,9 @@ export function useConsole() {
       if (session.current === current && version === refreshId.current) {
         if (error instanceof ApiError && error.status === 401) {
           disconnect();
-          setNotice('Session rejected. Connect again.');
+          setNotice('Session expired. Reconnect.');
         } else {
-          setNotice('Snapshot refresh failed: ' + message(error));
+          setNotice('Refresh failed: ' + message(error));
         }
       }
     } finally {
@@ -149,12 +149,12 @@ export function useConsole() {
     setDraft(value);
     setValidated(null);
     setValidating(false);
-    setValidation('Draft changed; validate before exporting.');
+    setValidation('Draft changed.');
   }
   function loadDraft() {
     if (!config) return;
     editDraft(JSON.stringify(config, null, 2));
-    setValidation('Active configuration loaded.');
+    setValidation('Configuration loaded.');
   }
   async function validate() {
     const current = session.current;
@@ -173,7 +173,7 @@ export function useConsole() {
       );
       if (session.current !== current || draftVersion.current !== version) return;
       setValidated(response.data.config);
-      setValidation('Valid configuration · ' + response.data.models.length + ' model IDs');
+      setValidation('Valid · ' + response.data.models.length + ' model IDs');
     } catch (error) {
       if (session.current === current && draftVersion.current === version) setValidation(message(error));
     } finally {

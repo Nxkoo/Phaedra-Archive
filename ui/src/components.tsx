@@ -46,7 +46,6 @@ export function Brand() {
       </svg>
       <div>
         <div className="text-lg font-semibold tracking-[-0.07em] leading-none">phaedra.</div>
-        <div className="mt-1 text-[10px] tracking-widest text-muted uppercase">Local console</div>
       </div>
     </div>
   );
@@ -93,14 +92,14 @@ export function Panel({
 export function Pill({ children, active = false }: { children: ReactNode; active?: boolean }) {
   return <span className={'pill ' + (active ? 'pill-active' : '')}>{children}</span>;
 }
-export function Empty({ title, text, icon = 'activity' }: { title: string; text: string; icon?: IconName }) {
+export function Empty({ title, text, icon = 'activity' }: { title: string; text?: string; icon?: IconName }) {
   return (
     <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
       <span className="mb-1 flex size-9 items-center justify-center rounded-md border border-line bg-raised text-muted">
         <Icon name={icon} />
       </span>
       <span className="text-sm text-ink">{title}</span>
-      <p className="max-w-sm text-xs leading-relaxed text-muted">{text}</p>
+      {text && <p className="max-w-sm text-xs leading-relaxed text-muted">{text}</p>}
     </div>
   );
 }

@@ -14,37 +14,12 @@ import {
 import './styles.css';
 
 const pages = [
-  {
-    id: 'overview',
-    name: 'Overview',
-    icon: 'overview',
-    description: 'Monitor your local inference gateway.',
-  },
-  {
-    id: 'providers',
-    name: 'Providers',
-    icon: 'providers',
-    description: 'Inspect provider usage and upstream responses.',
-  },
-  {
-    id: 'models',
-    name: 'Models',
-    icon: 'models',
-    description: 'Explore configured models and virtual routes.',
-  },
-  {
-    id: 'playground',
-    name: 'Playground',
-    icon: 'playground',
-    description: 'Send a single request and inspect its result.',
-  },
-  {
-    id: 'config',
-    name: 'Configuration',
-    icon: 'config',
-    description: 'Review, validate and export your gateway configuration.',
-  },
-] as const satisfies ReadonlyArray<{ id: string; name: string; icon: IconName; description: string }>;
+  { id: 'overview', name: 'Overview', icon: 'overview' },
+  { id: 'providers', name: 'Providers', icon: 'providers' },
+  { id: 'models', name: 'Models', icon: 'models' },
+  { id: 'playground', name: 'Playground', icon: 'playground' },
+  { id: 'config', name: 'Configuration', icon: 'config' },
+] as const satisfies ReadonlyArray<{ id: string; name: string; icon: IconName }>;
 type Page = (typeof pages)[number]['id'];
 
 function App() {
@@ -112,10 +87,6 @@ function App() {
           >
             Documentation <Icon name="external" className="size-3" />
           </a>
-          <div className="flex justify-between border-t border-line px-1 pt-4 text-[10px] text-muted">
-            <span>Phaedra</span>
-            <span>Local-first</span>
-          </div>
         </div>
       </aside>
       <div className="min-w-0">
@@ -150,7 +121,6 @@ function App() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-[27px] font-medium tracking-[-0.04em]">{currentPage.name}</h1>
-              <p className="mt-1.5 text-sm text-muted">{currentPage.description}</p>
             </div>
             <CopyButton label="Copy API URL" value={baseUrl + '/v1'} />
           </div>
@@ -162,13 +132,9 @@ function App() {
                     <Icon name="terminal" />
                   </span>
                   <div>
-                    <h2 className="text-sm font-medium">Connect to your gateway</h2>
-                    <p className="mt-1 text-xs text-muted">
-                      Use the local token to unlock live data and configuration.
-                    </p>
+                    <h2 className="text-sm font-medium">Connect to gateway</h2>
                   </div>
                 </div>
-                <Pill>Local authentication</Pill>
               </div>
               <form
                 className="space-y-3 p-5"
@@ -196,9 +162,8 @@ function App() {
                   </Button>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">
-                  Retrieve your token using{' '}
-                  <code className="font-mono text-[#d0d0d0]">bun run --silent token</code>. Credentials stay
-                  in page memory.
+                  Token: <code className="font-mono text-[#d0d0d0]">bun run --silent token</code>.
+                  Stored in memory only.
                 </p>
               </form>
             </section>
@@ -218,7 +183,7 @@ function App() {
               className="flex items-start gap-3 rounded-md border border-[#555] bg-raised p-3 text-xs"
             >
               <Icon name="info" className="size-4 shrink-0" />
-              Metrics persistence failed. Check local state before relying on counters.
+              Metrics could not be saved. Check local state.
             </div>
           )}
           {page === 'overview' && <Overview state={state} inspect={setSelection} go={navigate} />}
@@ -226,10 +191,6 @@ function App() {
           {page === 'models' && <Models state={state} inspect={setSelection} tryModel={tryModel} />}
           {page === 'playground' && <Playground state={state} inspect={setSelection} />}
           {page === 'config' && <Configuration state={state} />}
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-muted">
-            <span>Local control plane · No automatic paid fallback</span>
-            <span>Snapshots, not live provider health checks</span>
-          </footer>
         </main>
       </div>
       {selection && state.connected && (

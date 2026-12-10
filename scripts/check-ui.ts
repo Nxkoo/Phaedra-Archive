@@ -113,7 +113,7 @@ try {
   assert.equal(await page.getByRole('button', { name: 'Export JSON', exact: true }).isEnabled(), false);
   await page.getByRole('button', { name: 'Load current', exact: true }).click();
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
-  await page.getByText('Valid configuration', { exact: false }).waitFor();
+  await page.getByText('Valid · ', { exact: false }).waitFor();
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export JSON', exact: true }).click();
   const download = await downloaded;
@@ -142,7 +142,7 @@ try {
   }));
   assert.ok(overflow.width <= overflow.viewport, JSON.stringify(overflow));
   await page.getByRole('button', { name: 'Disconnect', exact: true }).click();
-  await page.getByRole('heading', { name: 'Connect to your gateway' }).waitFor();
+  await page.getByRole('heading', { name: 'Connect to gateway' }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0);
   assert.equal(await page.getByLabel('Gateway token', { exact: true }).inputValue(), '');
   assert.equal(await page.getByText('Fixture response', { exact: true }).count(), 0);
