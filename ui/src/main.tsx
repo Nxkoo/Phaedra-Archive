@@ -86,9 +86,7 @@ function App() {
               <button
                 key={p.id}
                 aria-current={page === p.id ? 'page' : undefined}
-                className={
-                  'nav-link min-w-0 w-full ' + (page === p.id ? 'nav-active' : '')
-                }
+                className={'nav-link min-w-0 w-full ' + (page === p.id ? 'nav-active' : '')}
                 onClick={() => navigate(p.id)}
               >
                 <Icon name={p.icon} />
