@@ -16,6 +16,12 @@ Other provider credentials use their configured `tokenEnv` names. Do not put tok
 
 The setup command saves separate local credentials to `state/local-credentials.json`. Managed startup uses these saved values. Manual startup and the CLI prefer explicit environment variables, falling back to the saved values. On Unix, setup creates the credentials file with mode 0600; on Windows, use a private directory and appropriate filesystem permissions. The file is not encrypted.
 
+## Reconfigure
+
+Stop the gateway and run `bun run reconfigure`. This uses the setup prompts to replace the configured provider list and custom routes with the selected provider and model. Confirm before saving. It preserves the gateway port, scheduler settings, state paths, saved credentials, usage ledger, and limits for the selected provider ID. Cloud fallback is disabled.
+
+The previous configuration is saved under `state/config-backups/`. To restore it, stop the gateway and copy the backup to your configuration path. Keep backups private. Cancelling or failing validation leaves the existing configuration unchanged.
+
 ## Gateway settings
 
 | Field | Default | Description |

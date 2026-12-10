@@ -54,6 +54,11 @@ try {
     .locator('html')
     .evaluate((element) => getComputedStyle(element).backgroundColor);
   assert.equal(background, 'rgb(16, 16, 16)');
+  const scrollbars = await page.locator('html').evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { color: style.scrollbarColor, width: style.scrollbarWidth };
+  });
+  assert.deepEqual(scrollbars, { color: 'rgb(69, 69, 69) rgba(0, 0, 0, 0)', width: 'thin' });
   assert.equal(calls, 0);
   await page.getByLabel('Gateway token', { exact: true }).fill('incorrect');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();

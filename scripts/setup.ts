@@ -18,21 +18,27 @@ const yes = (answer: string) => ['y', 'yes', 's', 'sim'].includes(answer.trim().
 
 async function main() {
   const configPath = setting('CONFIG') || 'gateway.json';
-  console.log('Phaedra — first-time setup');
+  const reconfigure = process.argv.includes('--reconfigure');
+  console.log(reconfigure ? 'Phaedra configuration' : 'Phaedra setup');
   console.log('Installing locked dependencies and building the dashboard...');
   await run([process.execPath, 'install', '--frozen-lockfile']);
   await run([process.execPath, 'run', 'build:ui']);
   const { validateConfig, loopback } = await import('../src/contracts.ts');
   const { presets } = await import('../src/catalog.ts');
   const { registry } = await import('../src/runtime.ts');
-  const { initialConfig } = await import('./setup-config.ts');
+  const { initialConfig, reconfiguredConfig, replaceConfiguration, checkStopped } = await import(
+    './setup-config.ts'
+  );
   const existing = readLocalCredentials();
   const token = existing?.PHAEDRA_TOKEN ?? setting('TOKEN') ?? 'setup-validation-token-not-a-secret';
-  if (existsSync(configPath)) {
-    registry(validateConfig({ ...JSON.parse(readFileSync(configPath, 'utf8')), token }));
+  const original = existsSync(configPath) ? readFileSync(configPath, 'utf8') : undefined;
+  const previous = original === undefined ? undefined : validateConfig({ ...JSON.parse(original), token });
+  if (previous && !reconfigure) {
+    registry(previous);
     ensureLocalCredentials();
     console.log('Existing configuration and usage state preserved.');
   } else {
+    if (previous) await checkStopped(previous);
     const options = [...Object.keys(presets), 'custom'];
     console.log('\nChoose an inference provider:');
     for (const [index, name] of options.entries()) {
@@ -82,13 +88,25 @@ async function main() {
         localInference || yes(await rl.question('Is this provider authorized for your integration? [y/N]: '));
       if (!authorized) throw Error('Setup cancelled; no provider was enabled');
       const free = yes(await rl.question('Is this model confirmed zero-cost? [y/N]: '));
-      const config = initialConfig(
+      const selected = initialConfig(
         { provider, model, baseUrl, tokenEnv, localInference, authorized, free },
         token,
       );
+      const config = previous ? reconfiguredConfig(previous, selected) : selected;
       registry(validateConfig({ ...config, token }));
-      ensureLocalCredentials();
-      writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+      if (previous && original !== undefined) {
+        console.log('Replace configured providers and custom routes. Keep gateway settings, credentials and usage state.');
+        if (!yes(await rl.question('Save new configuration? [y/N]: '))) {
+          console.log('Cancelled. Configuration unchanged.');
+          return;
+        }
+        ensureLocalCredentials();
+        const backup = await replaceConfiguration(configPath, original, previous, config, token);
+        console.log('Backup: ' + backup);
+      } else {
+        ensureLocalCredentials();
+        writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+      }
       if (tokenEnv && provider !== 'opencode' && !process.env[tokenEnv]) {
         console.log('Set ' + tokenEnv + ' in your environment before requesting inference.');
       }

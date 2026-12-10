@@ -162,8 +162,8 @@ function App() {
                   </Button>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">
-                  Token: <code className="font-mono text-[#d0d0d0]">bun run --silent token</code>.
-                  Stored in memory only.
+                  Token: <code className="font-mono text-[#d0d0d0]">bun run --silent token</code>. Stored in
+                  memory only.
                 </p>
               </form>
             </section>

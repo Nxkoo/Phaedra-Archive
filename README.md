@@ -58,6 +58,8 @@ On Windows PowerShell, copy it to the clipboard instead:
 bun run --silent token | Set-Clipboard
 ```
 
+To select a different provider or model, stop Phaedra and run `bun run reconfigure`. Confirm the replacement to save a new configuration. The old file is backed up under `state/config-backups/`; credentials and the usage ledger are retained.
+
 Run `bun run up` for later sessions. Ctrl+C stops Phaedra and any OpenCode process it started.
 
 ## Console
@@ -115,6 +117,7 @@ See the [API reference](docs/API.md) for supported fields, streaming, and errors
 | Source command | Purpose |
 | --- | --- |
 | `bun run setup` | Install, build, and configure |
+| `bun run reconfigure` | Select a new provider and model |
 | `bun run up` | Start Phaedra and any managed OpenCode server |
 | `bun run start` | Start only Phaedra |
 | `bun run --silent token` | Retrieve the saved token |

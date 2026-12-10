@@ -116,10 +116,7 @@ export function Providers({
           </table>
         </div>
       ) : (
-        <Empty
-          icon="providers"
-          title={state.connected ? 'No matching providers' : 'Not connected'}
-        />
+        <Empty icon="providers" title={state.connected ? 'No matching providers' : 'Not connected'} />
       )}
       <div className="border-t border-line px-5 py-3 text-[11px] text-muted">
         Local usage counters. Upstream balances unavailable.
@@ -216,9 +213,7 @@ export function Overview({
     {
       label: 'Successful',
       value: successes,
-      hint: attempts
-        ? (((successes ?? 0) / attempts) * 100).toFixed(1) + '% success rate'
-        : '—',
+      hint: attempts ? (((successes ?? 0) / attempts) * 100).toFixed(1) + '% success rate' : '—',
     },
     { label: 'Failed', value: failures, hint: 'All time' },
     { label: 'Measured tokens', value: tokens, hint: 'Input + output' },
@@ -324,10 +319,7 @@ export function Models({
   );
   return (
     <div className="space-y-5">
-      <Panel
-        title="Models"
-        action={<Pill>{state.catalog?.models.length ?? 0} models</Pill>}
-      >
+      <Panel title="Models" action={<Pill>{state.catalog?.models.length ?? 0} models</Pill>}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex gap-1" role="group" aria-label="Model location">
             {(['all', 'local', 'cloud'] as const).map((value) => (
@@ -398,10 +390,7 @@ export function Models({
             </table>
           </div>
         ) : (
-          <Empty
-            icon="models"
-            title={state.connected ? 'No matching models' : 'Not connected'}
-          />
+          <Empty icon="models" title={state.connected ? 'No matching models' : 'Not connected'} />
         )}
       </Panel>
       <Panel title="Virtual routes">
@@ -482,9 +471,7 @@ export function Playground({
                 onChange={(e) => state.setConsent(e.target.checked)}
                 disabled={!state.connected || state.busy}
               />
-              <span>
-                Authorize one request, including provider costs and data transfer.
-              </span>
+              <span>Authorize one request, including provider costs and data transfer.</span>
             </label>
             <Button
               className="w-full"
@@ -499,10 +486,7 @@ export function Playground({
             </Button>
           </div>
         </Panel>
-        <Panel
-          title="Response"
-          action={latest && <RunStatus run={latest} />}
-        >
+        <Panel title="Response" action={latest && <RunStatus run={latest} />}>
           {latest ? (
             <div className="space-y-5 p-5" aria-live="polite">
               <dl className="grid grid-cols-2 gap-5">
@@ -535,10 +519,7 @@ export function Playground({
 export function Configuration({ state }: { state: ConsoleState }) {
   return (
     <div className="space-y-5">
-      <Panel
-        title="Configuration draft"
-        action={<Pill>{state.validated ? 'Validated' : 'Draft'}</Pill>}
-      >
+      <Panel title="Configuration draft" action={<Pill>{state.validated ? 'Validated' : 'Draft'}</Pill>}>
         <div className="space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-xs text-muted">gateway.json</span>
@@ -582,8 +563,8 @@ export function Configuration({ state }: { state: ConsoleState }) {
       <div className="flex items-start gap-3 text-xs leading-relaxed text-muted">
         <Icon name="info" className="mt-0.5 size-4 shrink-0" />
         <p>
-          To apply, replace gateway.json and restart. Validation is offline; exports exclude secrets and
-          state paths.
+          To apply, replace gateway.json and restart. Validation is offline; exports exclude secrets and state
+          paths.
         </p>
       </div>
     </div>
@@ -723,9 +704,7 @@ export function SelectionInspector({
           )}
         </div>
       </div>
-      <p className="text-xs leading-relaxed text-muted">
-        Local usage counters only.
-      </p>
+      <p className="text-xs leading-relaxed text-muted">Local usage counters only.</p>
     </Inspector>
   );
 }
