@@ -1,0 +1,50 @@
+{
+  "name": "phaedra",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": ">=1.4.5"
+  },
+  "scripts": {
+    "start": "bun src/index.ts",
+    "dev": "bun --watch src/index.ts",
+    "dev:ui": "bunx --bun vite",
+    "build:ui": "bunx --bun vite build",
+    "cli": "bun src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src ui/src test scripts vite.config.ts",
+    "format": "biome format --write src ui/src test scripts vite.config.ts",
+    "check": "bun run typecheck && bun run lint && bun run format:check && bun run build:ui",
+    "test": "bun test test",
+    "package": "bun scripts/package.ts",
+    "setup": "bun scripts/setup.ts",
+    "up": "bun scripts/up.ts",
+    "token": "bun scripts/token.ts",
+    "doctor": "bun src/cli.ts doctor",
+    "format:check": "biome format src ui/src test scripts vite.config.ts"
+  },
+  "dependencies": {
+    "hono": "4.13.23",
+    "zod": "4.6.7",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@biomejs/biome": "2.6.10",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  },
+  "description": "Local-first, provider-agnostic AI inference gateway.",
+  "author": "Nxkoo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nxkoo/Phaedra.git"
+  },
+  "homepage": "https://github.com/Nxkoo/Phaedra"
+}

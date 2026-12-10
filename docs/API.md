@@ -1,0 +1,85 @@
+# HTTP API
+
+Default base URL: `http://127.0.0.1:8787`.
+
+All API and gateway management routes except `GET /health` require the local token. Send `Authorization: Bearer <token>` or `x-api-key: <token>`. The dashboard and its static assets are served locally without authentication; dashboard requests use the token.
+
+## Model discovery
+
+```http
+GET /v1/models
+Authorization: Bearer YOUR_GATEWAY_TOKEN
+```
+
+The model list contains exact configured IDs and eligible virtual routes. Select an ID from the response; do not guess or remove provider prefixes.
+
+## OpenAI-compatible chat
+
+```http
+POST /v1/chat/completions
+Authorization: Bearer YOUR_GATEWAY_TOKEN
+Content-Type: application/json
+```
+
+```json
+{
+  "model": "lmstudio/your-model",
+  "messages": [
+    { "role": "user", "content": "Reply with OK." }
+  ],
+  "max_tokens": 64,
+  "stream": false
+}
+```
+
+Text messages, supported multimodal parts, client-side function calls, and compatible sampling and structured-output parameters are validated before forwarding. Streaming uses server-sent events when the selected provider supports it. Reported token usage comes from upstream; it is not estimated.
+
+## Anthropic-compatible messages
+
+```http
+POST /v1/messages
+x-api-key: YOUR_GATEWAY_TOKEN
+Content-Type: application/json
+```
+
+```json
+{
+  "model": "lmstudio/your-model",
+  "max_tokens": 64,
+  "messages": [
+    { "role": "user", "content": "Reply with OK." }
+  ]
+}
+```
+
+Supported text/image blocks, client-side tool use/results, and streaming events are translated to and from the upstream compatible protocol. Native Anthropic thinking blocks and server-side tools are not implemented. Missing upstream usage may be represented by zero in the Anthropic response; check `x-gateway-usage`.
+
+## Management
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | /health | Liveness |
+| GET | /gateway/catalog | Model capabilities and routes |
+| GET | /gateway/providers | Provider usage snapshot |
+| GET | /gateway/usage | Usage snapshot |
+| GET | /gateway/metrics | Usage, scheduler, cooldowns |
+| GET | /gateway/config | Safe configuration view |
+| POST | /gateway/config/validate | Validate a draft without changing runtime state |
+
+## Errors and compatibility
+
+| HTTP status | Typical cause |
+| --- | --- |
+| 400 | Invalid request or configuration draft |
+| 401 | Invalid or missing credentials |
+| 403 | Disallowed host or upstream authorization denial |
+| 404 | Unknown route or model |
+| 422 | Unsupported capability or response format |
+| 429 | Local budget, queue limit, or upstream rate limit |
+| 502 | Upstream failure or invalid response |
+| 503 | No eligible provider or missing credentials |
+| 504 | Request deadline exceeded |
+
+OpenCode responses use the experimental text adapter, not native chat completion streaming. Its response may include `x-gateway-compatibility: text-approximate`. Unsupported strict structured output is rejected; JSON syntax checks are not full semantic validation. See [OpenCode](OPENCODE.md).
+
+An upstream rate-limit response may include `Retry-After`. Respect the provider cooldown; do not retry through another account. Authorization denials are not bypassed.

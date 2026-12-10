@@ -1,0 +1,50 @@
+# Configuration
+
+The gateway loads `gateway.json` from the working directory by default. Start with [the provider example](../gateway.example.json) or [the OpenCode example](../gateway.opencode.example.json).
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| PHAEDRA_TOKEN | Local API authentication token (24–512 characters) |
+| OPENCODE_PASSWORD | Password for the local OpenCode server |
+| PHAEDRA_CONFIG | Override the configuration file path |
+| PHAEDRA_STATE | Override the SQLite usage ledger path |
+| PHAEDRA_DASHBOARD | Override the built dashboard directory |
+
+Other provider credentials use their configured `tokenEnv` names. Do not put tokens directly in provider URLs or configuration files.
+
+The setup command saves separate local credentials to `state/local-credentials.json`. Managed startup uses these saved values. Manual startup and the CLI prefer explicit environment variables, falling back to the saved values. On Unix, setup creates the credentials file with mode 0600; on Windows, use a private directory and appropriate filesystem permissions. The file is not encrypted.
+
+## Gateway settings
+
+| Field | Default | Description |
+| --- | --- | --- |
+| port | 8787 | Loopback HTTP port |
+| maxConcurrent | 2 | Active inference limit |
+| maxQueue | 12 | Pending request limit |
+| queueTimeoutMs | 10000 | Maximum queue wait |
+| timeoutMs | 40000 | Per-attempt deadline |
+| totalTimeoutMs | timeoutMs | Total request deadline |
+| maxAttempts | 3 | Maximum attempts per request |
+| allowCloudFallback | false | Permit authorized cloud models in virtual routes |
+| providers | Required | Provider configuration list |
+| routes | Optional | Custom phaedra/* model routes |
+| stateFile | state/usage.sqlite | Local ledger path |
+| legacyStateFile | Optional | Legacy JSON ledger to import |
+
+Values are validated on startup. Use the dashboard to validate and export a redacted configuration draft; it does not modify the running configuration. Restart to apply edits.
+
+## Providers
+
+Each entry has an explicit ID, adapter type, base URL, model allowlist, and free flag. Additional settings include `authorized`, `localInference`, `tokenEnv`, `minuteLimit`, `dailyLimit`, `qualityRank`, `latencyRank`, `approximate`, and `capabilities`.
+
+Capabilities may declare streaming, tools, JSON Schema, JSON object mode, multimodal inputs, and maximum output tokens. Exact provider support must be checked independently. A model ID is exposed as `<provider id>/<upstream model id>`.
+
+Virtual routes include `phaedra/free`, `phaedra/local`, `phaedra/fast`, `phaedra/smart`, `phaedra/balanced`, and `phaedra/structured` when eligible models exist. The structured route requires declared JSON Schema support. Virtual routes never select a provider marked as paid. Cloud fallback must be explicitly enabled.
+
+## State and backups
+
+Usage counters, quota reservations, and cooldowns are persisted in SQLite. The gateway reserves an attempt before sending it upstream; a network timeout may still consume provider quota. Local counters do not establish the provider's actual remaining credits or billing.
+
+Stop the gateway before moving or backing up the state directory. Keep `gateway.json` and `state/` private. A new checkout does not renew external quotas. If a stale state lock remains after a crash, verify that the previous process has exited before removing the lock. See [state and backups](STATE.md) for safe backup and JSON ledger import.
