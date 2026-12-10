@@ -19,7 +19,7 @@ function gateway(t: TestContext) {
         { id: 'local', type: 'openai', baseUrl: 'http://127.0.0.1:9/v1', models: ['m'], free: true },
       ],
     },
-    { dashboardRoot: dir },
+    { dashboardRoot: dir, onShutdown: () => {} },
   );
   t.after(() => {
     gw.close();

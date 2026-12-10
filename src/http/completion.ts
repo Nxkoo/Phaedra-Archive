@@ -26,12 +26,13 @@ export function createCompletion({
   scheduler,
   fetcher,
   clock,
+  log,
 }: GatewayContext) {
   const timeout = c.timeoutMs ?? 40000,
     totalTimeout = c.totalTimeoutMs ?? timeout,
     maxAttempts = c.maxAttempts ?? 3;
 
-  return async function completion(req: Request, dialect: Dialect): Promise<Response> {
+  return async function completion(req: Request, dialect: Dialect, id?: string): Promise<Response> {
     const anthropic = dialect === 'anthropic';
     let release: (() => void) | undefined,
       streaming = false;
@@ -74,10 +75,12 @@ export function createCompletion({
         const p = x.p,
           secret = p.tokenEnv ? process.env[p.tokenEnv] : undefined;
         if (p.tokenEnv && !secret) {
+          log.warn('provider skipped: credential missing', { id, provider: p.id, env: p.tokenEnv });
           last = fail(503, 'Provider credential missing', 'upstream_error');
           continue;
         }
         if (!store.reserve(p)) {
+          log.info('provider skipped: quota or cooldown', { id, provider: p.id });
           last = fail(429, 'Provider quota or cooldown reached', 'rate_limit_error');
           continue;
         }
@@ -100,7 +103,16 @@ export function createCompletion({
               rejection?.code ?? (status === 429 ? 'rate_limit_error' : 'upstream_error'),
             );
             lastRetryAfter = retryAfter;
-            if (p.free && (status === 429 || status >= 500)) continue;
+            const failover = p.free && (status === 429 || status >= 500);
+            log.warn('provider rejected request', {
+              id,
+              provider: p.id,
+              model: x.model,
+              status,
+              ms: clock() - started,
+              failover,
+            });
+            if (failover) continue;
             return errorResponse(last, dialect, retryAfter);
           }
           const headers: Record<string, string> = { 'x-gateway-model': x.id };
@@ -136,8 +148,10 @@ export function createCompletion({
                   : await relayOpenAI(upstreamBody, (b) => writer.write(b));
                 await writer.close();
                 store.finish(p.id, 200, clock() - started, usage);
+                log.debug('stream finished', { id, provider: p.id, ms: clock() - started });
               } catch {
                 store.finish(p.id, 502, clock() - started);
+                if (!signal.aborted) log.warn('upstream stream interrupted', { id, provider: p.id });
                 if (anthropic && !signal.aborted) {
                   try {
                     await writer.write(
@@ -188,6 +202,13 @@ export function createCompletion({
         } catch (e) {
           if (!counted) store.finish(p.id, e instanceof GatewayError ? e.status : 502, clock() - started);
           last = e instanceof GatewayError ? e : upstream('Provider connection failed');
+          if (!cancel.signal.aborted)
+            log.warn('provider attempt failed', {
+              id,
+              provider: p.id,
+              status: last.status,
+              error: last.message,
+            });
           if (cancel.signal.aborted || budget.aborted) break;
           if (!p.free || [400, 401, 403, 404, 422].includes(last.status)) throw last;
         }

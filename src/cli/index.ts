@@ -2,6 +2,7 @@ import { VERSION } from '../version.ts';
 import { config } from './commands/config.ts';
 import { doctor } from './commands/doctor.ts';
 import { init } from './commands/init.ts';
+import { status, stop } from './commands/lifecycle.ts';
 import { openapi } from './commands/openapi.ts';
 import { preset, presets } from './commands/presets.ts';
 import { serve } from './commands/serve.ts';
@@ -21,6 +22,8 @@ const version: Command = {
 export const commands: Command[] = [
   serve,
   up,
+  status,
+  stop,
   init,
   doctor,
   config,

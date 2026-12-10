@@ -210,6 +210,40 @@ export function openApiDocument() {
           responses: { '200': jsonBody(ref('Catalog')), ...commonErrors(openAIError) },
         },
       },
+      '/gateway/shutdown': {
+        post: {
+          tags: ['Control plane'],
+          summary: 'Stop the gateway gracefully',
+          description:
+            'Replies 202, then stops accepting connections, drains in-flight requests and exits. ' +
+            'Used by `phaedra stop`. Only available when the gateway runs under the `phaedra` CLI.',
+          responses: {
+            '202': jsonBody({
+              type: 'object',
+              properties: { status: { const: 'stopping' } },
+              required: ['status'],
+            }),
+            ...commonErrors(openAIError),
+          },
+        },
+      },
+      '/metrics': {
+        get: {
+          tags: ['System'],
+          summary: 'Prometheus metrics',
+          description:
+            'Text exposition format: HTTP requests and latency by route, scheduler gauges, and per-provider ' +
+            'attempts, failures, tokens and cooldowns from the usage ledger. Requires the gateway token; ' +
+            'configure your scraper with `authorization: Bearer <token>`.',
+          responses: {
+            '200': {
+              description: 'Prometheus text format 0.0.4',
+              content: { 'text/plain': { schema: { type: 'string' } } },
+            },
+            ...commonErrors(openAIError),
+          },
+        },
+      },
       '/gateway/metrics': metrics,
       '/gateway/providers': metrics,
       '/gateway/usage': metrics,

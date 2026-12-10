@@ -11,6 +11,9 @@ The gateway loads `gateway.json` from the working directory by default. Start wi
 | PHAEDRA_CONFIG | Override the configuration file path |
 | PHAEDRA_STATE | Override the SQLite usage ledger path |
 | PHAEDRA_DASHBOARD | Override the built dashboard directory |
+| PHAEDRA_LOG_LEVEL | `debug`, `info` (default), `warn`, `error` or `silent` |
+| PHAEDRA_LOG_FORMAT | `pretty` (default on a terminal) or `json` |
+| PHAEDRA_LOG_FILE | Also write JSON-lines logs to this file, rotated at 10 MB with 5 kept |
 
 Other provider credentials use their configured `tokenEnv` names. Do not put tokens directly in provider URLs or configuration files.
 

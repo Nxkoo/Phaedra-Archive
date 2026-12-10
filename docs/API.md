@@ -4,7 +4,7 @@ Default base URL: `http://127.0.0.1:8787`.
 
 All API and gateway management routes except `GET /health` require the local token. Send `Authorization: Bearer <token>` or `x-api-key: <token>`. The dashboard, its static assets, `/docs` and `/openapi.json` are served locally without authentication; dashboard requests use the token.
 
-The machine-readable contract is served at `GET /openapi.json` (OpenAPI 3.1) and rendered at `GET /docs` as an interactive reference (Scalar, dark theme). Use **Test Request** on any endpoint and paste the token in the Bearer Token field; it is not stored in the browser. Export it without a running gateway with `phaedra openapi --out openapi.json`. Every response carries an `x-request-id` header; a well-formed incoming `x-request-id` is echoed back.
+The machine-readable contract is served at `GET /openapi.json` (OpenAPI 3.1) and rendered at `GET /docs` as an interactive reference (Scalar, dark theme). Use **Test Request** on any endpoint and paste the token in the Bearer Token field; it is not stored in the browser. Export it without a running gateway with `phaedra openapi --out openapi.json`. Every response carries an `x-request-id` header; a well-formed incoming `x-request-id` is echoed back, and the same ID appears in the gateway's log lines for that request.
 
 ## Model discovery
 
@@ -69,6 +69,8 @@ Supported text/image blocks, client-side tool use/results, and streaming events 
 | GET | /gateway/metrics | Usage, scheduler, cooldowns |
 | GET | /gateway/config | Safe configuration view |
 | POST | /gateway/config/validate | Validate a draft without changing runtime state |
+| POST | /gateway/shutdown | Drain and stop the gateway (used by `phaedra stop`) |
+| GET | /metrics | Prometheus metrics: requests, latency, scheduler, provider usage |
 
 ## Errors and compatibility
 

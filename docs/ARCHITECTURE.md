@@ -39,7 +39,13 @@ release/              Release metadata and notes
 
 ## HTTP layer
 
-`createGateway` builds one Hono app per configuration. Every request passes `requestId → hostGuard → tokenAuth` before reaching a route module mounted by prefix (`/v1`, `/gateway`, console and docs pages). Errors are rendered in the dialect of the path: Anthropic shape for `/v1/messages`, OpenAI shape elsewhere. Route modules receive a `GatewayContext` (configuration, registry, usage store, scheduler) instead of reading globals, so each can be exercised with `app.request()` in tests.
+`createGateway` builds one Hono app per configuration. Every request passes `requestId → accessLog → hostGuard → tokenAuth` before reaching a route module mounted by prefix (`/v1`, `/gateway`, console and docs pages). Errors are rendered in the dialect of the path: Anthropic shape for `/v1/messages`, OpenAI shape elsewhere. Route modules receive a `GatewayContext` (configuration, registry, usage store, scheduler, logger, metrics) instead of reading globals, so each can be exercised with `app.request()` in tests.
+
+## Observability and process lifecycle
+
+`src/logger.ts` is a small structured logger (levels, pretty or JSON console output, optional rotating JSON-lines file). The access log records method, path, status, latency, serving model and request ID; the completion pipeline adds provider skips, rejections, failovers and interrupted streams. Nothing derived from request or response bodies is logged. `src/http/metrics.ts` renders Prometheus text from in-memory HTTP counters and the persisted usage ledger, with route labels collapsed to a fixed set to bound cardinality.
+
+A running gateway holds `<state>.lock` (its PID) and writes `phaedra.runtime.json` (PID, port, version, config) beside the ledger; both are removed on shutdown. `phaedra status` reads them and probes `/health`; `phaedra stop` calls `POST /gateway/shutdown`, which only exists when the process was started by the CLI, then waits for the PID to exit. Stale locks are reported, never deleted automatically, because a reused PID could make a live owner look dead.
 
 The OpenAPI document generates its request schemas from the same Zod schemas used for validation, so `/openapi.json` cannot drift from the code. The Scalar API reference bundle is vendored into `dist/dashboard/docs` at build time and themed to match the console. `/docs` works offline; telemetry, the AI agent and developer tools are disabled, and the page's CSP (`connect-src 'self'`) blocks any third-party request.
 

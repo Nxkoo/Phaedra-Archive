@@ -1,7 +1,7 @@
 import { readLocalCredentials } from '../../local-credentials.ts';
 import { validateConfig } from '../../contracts.ts';
 import { startGateway } from '../../server.ts';
-import { invoke, readConfigFile, urls } from '../context.ts';
+import { invoke, logFlags, loggerFromFlags, readConfigFile, urls } from '../context.ts';
 import {
   openCodeCommand,
   openCodeWorkspace,
@@ -18,8 +18,10 @@ export const up: Command = {
   summary: 'Start a managed local OpenCode server (if configured) and the gateway',
   description:
     "Uses the credentials created by 'phaedra init'. Stops both processes on Ctrl+C,\n" +
-    'and stops the gateway if OpenCode exits.',
-  async run() {
+    "and stops the gateway if OpenCode exits. 'phaedra stop' stops both.",
+  flags: logFlags,
+  async run({ flags }) {
+    const logger = loggerFromFlags(flags);
     const credentials = readLocalCredentials();
     if (!credentials) throw Error('No local credentials; run ' + invoke('setup') + ' first');
     process.env.PHAEDRA_TOKEN = credentials.PHAEDRA_TOKEN;
@@ -53,7 +55,7 @@ export const up: Command = {
         console.log('OpenCode authenticated and ready.');
       }
       if (cancel.signal.aborted) return;
-      gateway = await startGateway();
+      gateway = await startGateway({ logger, onShutdown: () => cancel.abort() });
       const at = urls(gateway.port);
       console.log('Dashboard: ' + at.console);
       console.log('API: ' + at.api);

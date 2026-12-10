@@ -149,6 +149,8 @@ The same `phaedra` command ships in portable builds and runs from source as `bun
 | --- | --- |
 | `phaedra serve [--port <n>]` | Start the gateway (default when no command is given) |
 | `phaedra up` | Start the gateway and any managed OpenCode server |
+| `phaedra status [--json]` | Show whether the gateway is running, its URL, PID and uptime |
+| `phaedra stop [--force]` | Stop the running gateway gracefully |
 | `phaedra init [--reconfigure]` | Create or replace the configuration interactively |
 | `phaedra doctor [--json]` | Check provider reachability and configured models |
 | `phaedra config validate [file] [--json]` | Validate a configuration without starting |
@@ -158,7 +160,9 @@ The same `phaedra` command ships in portable builds and runs from source as `bun
 | `phaedra openapi [--out <file>]` | Export the OpenAPI document |
 | `phaedra --help`, `phaedra <command> --help` | Usage for every command |
 
-Global options: `-c, --config <path>` (default `gateway.json` or `$PHAEDRA_CONFIG`) and `--no-color`. Exit codes: `0` success, `1` failure or failed check, `2` usage error.
+Global options: `-c, --config <path>` (default `gateway.json` or `$PHAEDRA_CONFIG`) and `--no-color`. Exit codes: `0` success, `1` failure or failed check, `2` usage error; `status` returns `3` when the gateway is not running.
+
+`serve` and `up` log one line per request to stderr. Use `--log-level debug|info|warn|error|silent`, `--log-format pretty|json` and `--log-file <path>` (JSON lines, rotated at 10 MB). Logs contain metadata only: never prompts, completions or tokens. Prometheus metrics are served at `/metrics` (token required).
 
 ## Development scripts
 

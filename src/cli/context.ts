@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { setting } from '../environment.ts';
+import { createLogger, parseFormat, parseLevel } from '../logger.ts';
+import { UsageError, type Flag, type Invocation } from './program.ts';
 
 /** The configuration file in effect: `--config`, else `$PHAEDRA_CONFIG`, else `gateway.json`. */
 export const configPath = () => setting('CONFIG') || 'gateway.json';
@@ -15,6 +17,38 @@ export async function readConfigFile(path = configPath()): Promise<Record<string
     return JSON.parse(text);
   } catch {
     throw Error(path + ' is not valid JSON');
+  }
+}
+
+/** Logging flags shared by the long-running commands (`serve`, `up`). */
+export const logFlags: Flag[] = [
+  {
+    name: 'log-level',
+    value: '<level>',
+    description: 'debug, info, warn, error or silent (default: info, or $PHAEDRA_LOG_LEVEL)',
+  },
+  {
+    name: 'log-format',
+    value: '<format>',
+    description: 'pretty or json (default: pretty on a terminal, else json; $PHAEDRA_LOG_FORMAT)',
+  },
+  {
+    name: 'log-file',
+    value: '<path>',
+    description: 'Also write JSON lines here, rotated at 10 MB, 5 kept ($PHAEDRA_LOG_FILE)',
+  },
+];
+
+export function loggerFromFlags(flags: Invocation['flags']) {
+  const pick = (name: string) => (typeof flags[name] === 'string' ? (flags[name] as string) : undefined);
+  try {
+    return createLogger({
+      level: parseLevel(pick('log-level') ?? setting('LOG_LEVEL')),
+      format: parseFormat(pick('log-format') ?? setting('LOG_FORMAT')),
+      file: pick('log-file') ?? setting('LOG_FILE'),
+    });
+  } catch (e) {
+    throw new UsageError(e instanceof Error ? e.message : 'Invalid logging option');
   }
 }
 
