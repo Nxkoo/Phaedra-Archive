@@ -4,6 +4,6 @@ Initial release candidate of Phaedra, a local-first, provider-agnostic inference
 
 See the [README](https://github.com/Nxkoo/Phaedra/blob/main/README.md) and [configuration guide](https://github.com/Nxkoo/Phaedra/blob/main/docs/CONFIGURATION.md). Verify each archive against its SHA-256 checksum before extracting.
 
-OpenCode V2 is an optional experimental adapter. Live provider inference and external application behavior are not certified by fixture-based tests.
+This is an early-access prerelease, intended for trusted local machines rather than public server deployments. OpenCode V2 is an optional experimental adapter. Live provider inference and external application behavior are not certified by fixture-based tests.
 
 Created and maintained by Nxkoo.

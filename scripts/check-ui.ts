@@ -96,7 +96,12 @@ try {
   await page.screenshot({ path: output + '/overview.png' });
 
   const nav = page.getByRole('navigation', { name: 'Console' });
+  await nav.getByRole('button', { name: 'Providers', exact: true }).click();
+  await page.getByRole('heading', { name: 'Providers', exact: true }).first().waitFor();
+  await page.screenshot({ path: output + '/providers.jpg', quality: 78 });
   await nav.getByRole('button', { name: 'Models', exact: true }).click();
+  await page.getByRole('heading', { name: 'Virtual routes', exact: true }).waitFor();
+  await page.screenshot({ path: output + '/models.jpg', quality: 78 });
   await page.getByLabel('Search models').fill('example-model');
   await page.getByRole('button', { name: 'fixture/example-model', exact: true }).click();
   await page.getByRole('dialog').waitFor();
@@ -116,6 +121,7 @@ try {
   await page.getByText('Fixture response', { exact: true }).waitFor();
   assert.equal(calls, 1);
   assert.equal(await submit.isEnabled(), false);
+  await page.screenshot({ path: output + '/playground.jpg', quality: 78 });
   await page.getByRole('button', { name: 'Inspect request', exact: true }).click();
   const inspector = page.getByRole('dialog');
   await inspector.waitFor();
@@ -138,6 +144,7 @@ try {
   const editor = page.getByRole('textbox', { name: 'Configuration JSON' });
   assert.ok((await editor.inputValue()).includes('example-model'));
   assert.ok(!(await editor.inputValue()).includes(token));
+  await page.screenshot({ path: output + '/configuration.jpg', quality: 78 });
   await editor.fill('{invalid}');
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
   await page.getByRole('button', { name: 'Validate', exact: true }).waitFor();
@@ -159,6 +166,7 @@ try {
   await checkOverviewLayout(page, 1366, 768);
   await checkOverviewLayout(page, 1618, 928);
   await page.screenshot({ path: output + '/overview-requests.png' });
+  await page.screenshot({ path: output + '/overview.jpg', quality: 78 });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('heading', { name: 'Overview', exact: true }).waitFor();
   await page.screenshot({ path: output + '/mobile.png', fullPage: true });

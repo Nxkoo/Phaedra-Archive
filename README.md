@@ -1,5 +1,7 @@
 # Phaedra
 
+> Early access. Intended for trusted local machines; API compatibility and provider availability vary.
+
 [![CI](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Bun](https://img.shields.io/badge/runtime-Bun-black)](https://bun.com)
@@ -20,6 +22,31 @@ Applications / Agents / SDKs
        /       \
  Local models   Authorized cloud models
 ```
+
+![Phaedra console overview](docs/screenshots/overview.jpg)
+
+<details>
+<summary>Console screenshots</summary>
+
+**Providers**
+
+![Providers](docs/screenshots/providers.jpg)
+
+**Models**
+
+![Models and virtual routes](docs/screenshots/models.jpg)
+
+**Playground**
+
+![Request and response](docs/screenshots/playground.jpg)
+
+**Configuration**
+
+![Configuration editor](docs/screenshots/configuration.jpg)
+
+</details>
+
+Screenshots captured from the running console with a synthetic local provider.
 
 ## Features
 
