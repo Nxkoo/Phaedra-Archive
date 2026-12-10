@@ -57,10 +57,10 @@ test('preserve a completion truncated before visible text', () => {
     usage: { prompt_tokens: 14, completion_tokens: 64 },
   };
   assert.equal(validateCompletion(data), data);
-  assert.throws(
-    () => validateCompletion({ choices: [{ ...data.choices[0], finish_reason: 'stop' }] }),
-    { status: 502, message: /choices\.0\.message\.content/ },
-  );
+  assert.throws(() => validateCompletion({ choices: [{ ...data.choices[0], finish_reason: 'stop' }] }), {
+    status: 502,
+    message: /choices\.0\.message\.content/,
+  });
   assert.doesNotThrow(() =>
     validateCompletion({ choices: [{ ...data.choices[0], finish_reason: 'content_filter' }] }),
   );
