@@ -117,7 +117,7 @@ function App() {
             )}
           </div>
         </header>
-        <main className="console-main w-full min-w-0 space-y-4 px-5 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <main className="console-main flex w-full min-w-0 flex-col gap-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-medium tracking-[-0.04em]">{currentPage.name}</h1>

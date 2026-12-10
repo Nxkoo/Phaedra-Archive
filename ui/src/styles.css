@@ -106,6 +106,9 @@
   .console-main {
     padding-inline: max(20px, calc((100% - 1376px) / 2));
   }
+  .console-main > * {
+    flex-shrink: 0;
+  }
   @media (min-width: 1024px) {
     .shell-header {
       height: 64px;
@@ -168,5 +171,32 @@
   }
   .connection-dot.connected {
     @apply bg-[#e0e0e0];
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .console-main {
+    padding-block: 10px;
+    gap: 12px;
+  }
+  .overview {
+    gap: 8px;
+  }
+  .overview .panel-heading {
+    min-height: 36px;
+    padding-block: 8px;
+  }
+  .overview .panel-footer {
+    padding-block: 6px;
+  }
+  .overview .metric {
+    padding-block: 8px;
+  }
+  .overview .overview-body {
+    padding-block: 12px;
+  }
+  .overview .data-table th,
+  .overview .data-table td {
+    padding-block: 6px;
   }
 }

@@ -39,7 +39,9 @@ const output = 'dist/ui-check';
 mkdirSync(output, { recursive: true });
 async function checkOverviewLayout(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
   const layout = await page.evaluate(() => {
     const brand = document.querySelector('aside .shell-header')?.getBoundingClientRect();
     const header = document.querySelector('header.shell-header')?.getBoundingClientRect();

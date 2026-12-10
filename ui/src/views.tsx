@@ -57,7 +57,9 @@ export function Providers({
       action={
         compact ? (
           providers.length > 3 && (
-            <Button icon="arrow" onClick={viewAll}>View all ({providers.length})</Button>
+            <Button icon="arrow" onClick={viewAll}>
+              View all ({providers.length})
+            </Button>
           )
         ) : (
           <div className="relative w-full sm:w-56">
@@ -124,7 +126,7 @@ export function Providers({
       ) : (
         <Empty icon="providers" title={state.connected ? 'No matching providers' : 'Not connected'} />
       )}
-      <div className="border-t border-line px-4 py-2 text-[11px] text-muted">
+      <div className="panel-footer border-t border-line px-4 py-2 text-[11px] text-muted">
         Local usage counters. Upstream balances unavailable.
       </div>
     </Panel>
@@ -147,7 +149,9 @@ export function Activity({
       title="Recent requests"
       action={
         compact && state.runs.length > 3 ? (
-          <Button icon="arrow" onClick={viewAll}>View all ({state.runs.length})</Button>
+          <Button icon="arrow" onClick={viewAll}>
+            View all ({state.runs.length})
+          </Button>
         ) : (
           <Pill>{state.runs.length} recorded</Pill>
         )
@@ -200,7 +204,7 @@ export function Activity({
       ) : (
         <Empty icon="activity" title="No requests" />
       )}
-      <div className="border-t border-line px-4 py-2 text-[11px] text-muted">
+      <div className="panel-footer border-t border-line px-4 py-2 text-[11px] text-muted">
         Last 20 playground requests. Cleared on disconnect or reload.
       </div>
     </Panel>
@@ -232,14 +236,14 @@ export function Overview({
     { label: 'Measured tokens', value: tokens, hint: 'Input + output' },
   ];
   return (
-    <div className="space-y-3">
+    <div className="overview flex flex-col gap-3">
       <section
         className="panel grid grid-cols-2 lg:grid-cols-4 divide-x divide-line"
         aria-label="Gateway metrics"
       >
         {cards.map((c, i) => (
           <div
-            className={'min-w-0 px-4 py-3 ' + (i > 1 ? 'border-t border-line lg:border-t-0' : '')}
+            className={'metric min-w-0 px-4 py-3 ' + (i > 1 ? 'border-t border-line lg:border-t-0' : '')}
             key={c.label}
           >
             <p className="text-xs text-muted">{c.label}</p>
@@ -253,9 +257,13 @@ export function Overview({
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel
           title="Runtime"
-          action={<span className="text-xs text-muted font-mono">{state.updated ? time(state.updated) : 'Offline'}</span>}
+          action={
+            <span className="text-xs text-muted font-mono">
+              {state.updated ? time(state.updated) : 'Offline'}
+            </span>
+          }
         >
-          <div className="space-y-4 p-4">
+          <div className="overview-body space-y-4 p-4">
             <UsageMeter
               label="Active requests"
               value={state.metrics?.scheduler.active}
@@ -268,8 +276,18 @@ export function Overview({
             />
           </div>
         </Panel>
-        <Panel title="Model catalog" action={<button className="flex items-center gap-2 text-xs text-muted hover:text-ink" onClick={() => go('models')}>View catalog <Icon name="arrow" className="size-3" /></button>}>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 p-4">
+        <Panel
+          title="Model catalog"
+          action={
+            <button
+              className="flex items-center gap-2 text-xs text-muted hover:text-ink"
+              onClick={() => go('models')}
+            >
+              View catalog <Icon name="arrow" className="size-3" />
+            </button>
+          }
+        >
+          <div className="overview-body grid grid-cols-2 gap-x-4 gap-y-2 p-4">
             <div>
               <p className="text-xs text-muted">Models</p>
               <p className="mt-1 text-xl leading-tight tabular-nums">{state.catalog?.models.length ?? '—'}</p>
