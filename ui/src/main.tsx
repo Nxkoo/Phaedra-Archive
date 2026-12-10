@@ -66,28 +66,28 @@ function App() {
   }
   const baseUrl = window.location.port === '5173' ? 'http://127.0.0.1:8787' : window.location.origin;
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
-      <aside className="flex flex-col border-b border-line bg-[#131313] lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0">
+    <div className="min-h-screen min-w-0 w-full lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+      <aside className="flex min-w-0 flex-col border-b border-line bg-[#131313] lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between border-b border-line px-5 py-5 lg:py-6">
           <Brand />
           <div className="lg:hidden">
             <Pill active={state.connected}>{state.connected ? 'Connected' : 'Local'}</Pill>
           </div>
         </div>
-        <div className="px-3 pt-5">
+        <div className="min-w-0 px-3 pt-5">
           <p className="hidden px-3 pb-3 text-[10px] font-medium tracking-widest text-muted uppercase lg:block">
             Workspace
           </p>
           <nav
             aria-label="Console"
-            className="flex gap-1 overflow-x-auto pb-3 lg:flex-col lg:overflow-visible"
+            className="grid grid-cols-2 gap-1 pb-3 sm:grid-cols-3 lg:flex lg:flex-col"
           >
             {pages.map((p) => (
               <button
                 key={p.id}
                 aria-current={page === p.id ? 'page' : undefined}
                 className={
-                  'nav-link shrink-0 whitespace-nowrap lg:shrink ' + (page === p.id ? 'nav-active' : '')
+                  'nav-link min-w-0 w-full ' + (page === p.id ? 'nav-active' : '')
                 }
                 onClick={() => navigate(p.id)}
               >
@@ -127,7 +127,7 @@ function App() {
             <Icon name="arrow" className="size-3 text-muted" />
             <span className="text-ink">{currentPage.name}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 hidden items-center gap-2 text-xs text-muted sm:flex">
               <span className={'connection-dot ' + (state.connected ? 'connected' : '')} />
               {state.connecting ? 'Connecting' : state.connected ? 'Connected' : 'Disconnected'}
@@ -148,7 +148,7 @@ function App() {
             )}
           </div>
         </header>
-        <main className="mx-auto max-w-[1440px] space-y-6 px-5 py-7 sm:px-8 sm:py-9">
+        <main className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6 px-5 py-7 sm:px-8 sm:py-9">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-[27px] font-medium tracking-[-0.04em]">{currentPage.name}</h1>

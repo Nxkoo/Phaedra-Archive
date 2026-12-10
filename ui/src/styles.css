@@ -24,8 +24,12 @@
   }
   body {
     margin: 0;
-    min-width: 320px;
+    min-width: 0;
     font-size: 14px;
+  }
+  #root {
+    min-width: 0;
+    max-width: 100%;
   }
   button {
     cursor: pointer;
@@ -94,13 +98,13 @@
     @apply border-[#515151] text-ink;
   }
   .nav-link {
-    @apply flex w-auto lg:w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[13px] text-muted hover:bg-raised hover:text-ink;
+    @apply flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-[13px] text-muted hover:bg-raised hover:text-ink;
   }
   .nav-active {
     @apply bg-raised font-medium text-ink;
   }
   .table-wrap {
-    @apply overflow-x-auto;
+    @apply min-w-0 max-w-full w-full overflow-x-auto;
   }
   .data-table {
     @apply w-full border-collapse text-left text-xs tabular-nums;
