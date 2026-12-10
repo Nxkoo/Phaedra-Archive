@@ -1,26 +1,37 @@
 # Changelog
 
-## Unreleased
-
-- API reference: OpenAPI 3.1 document at `/openapi.json` and a self-hosted, dark-themed Scalar API reference at `/docs` (offline, no CDN, telemetry and AI features off). Request schemas are generated from the validation schemas.
-- HTTP layer split into Hono route modules (`/v1`, `/gateway`, pages) with a shared middleware chain; every response carries `x-request-id`.
-- Unified `phaedra` CLI with per-command help, `--config`, `--json` output, colored tables and exit codes (0 ok, 1 failure, 2 usage).
-- New commands: `init` (setup now works in portable builds), `up`, `config validate`, `openapi`, `version`.
-- Observability: structured logs on stderr (`--log-level`, `--log-format pretty|json`, `--log-file` with rotation), one access-log line per request correlated by `x-request-id`, provider failure and failover events, and Prometheus metrics at `/metrics`. Logs record metadata only, never prompts, completions or tokens.
-- Operations: `phaedra status` and `phaedra stop` (graceful drain through `POST /gateway/shutdown`, `--force` fallback). Starting a second gateway now names the running one (PID, URL) instead of a bare lock error; stale locks are reported with their path.
-- `phaedra token` now resolves the token like the server does: `$PHAEDRA_TOKEN` first, then local credentials.
-- Breaking: `phaedra token` now prints the saved token; use `phaedra token generate` for a new random one. `phaedra presets` prints a table; use `--json` for the previous output.
-
 ## 0.1.0-rc.1
 
-Initial Phaedra release candidate.
+First public release candidate of Phaedra.
 
-- Local-first inference gateway with OpenAI-compatible and Anthropic-compatible APIs.
-- Configurable provider presets, custom endpoints, and explicit model allowlists.
-- Free-only virtual model routes, capability-aware selection, and opt-in cloud fallback.
-- SQLite usage budgets, persisted cooldowns, concurrency limits, and request deadlines.
+### Gateway
+
+- Local-first inference gateway with OpenAI-compatible chat completions and model listing, and Anthropic-compatible messages.
+- Configurable provider presets, custom compatible endpoints and explicit model allowlists.
+- Virtual models (`phaedra/free`, `local`, `fast`, `smart`, `balanced`, `structured`, custom routes) with capability-aware selection, failover across free providers, and opt-in cloud fallback. Free routes never include paid models.
+- SQLite usage budgets, persisted cooldowns, bounded concurrency and request deadlines.
 - Streaming and client-side tool calls for compatible providers.
-- Interactive setup and reconfiguration with configuration backups, managed local launcher, and optional experimental OpenCode V2 adapter.
-- A minimal dark console with provider and model inspection, request playground, configuration drafts, and session-local request details.
-- Strict TypeScript, Bun, Hono, Zod, React, Vite, and Tailwind CSS.
-- Native portable builds for Windows, Linux, and macOS with automated smoke tests.
+- Completions that end without visible text (`length`, `content_filter`) keep their finish reason, model and usage; errors embedded in successful responses are rejected.
+- Optional experimental OpenCode V2 text adapter with a managed local launcher.
+
+### API and console
+
+- OpenAPI 3.1 document at `/openapi.json`, with request schemas generated from the validation schemas, and an interactive, dark-themed API reference at `/docs` (Scalar, self-hosted, offline, telemetry and AI features off).
+- A local web console with provider and model inspection, a request playground with a configurable output-token limit, configuration drafts and session-local request details.
+- Every response carries `x-request-id`.
+
+### CLI and operations
+
+- A single `phaedra` command: `serve`, `up`, `status`, `stop`, `init`, `doctor`, `config validate`, `token`, `presets`, `preset`, `openapi` and `version`, with per-command help, `--config`, `--json` output and documented exit codes.
+- Interactive setup and reconfiguration with configuration backups; setup also works from the portable build.
+- `phaedra stop` drains in-flight requests through `POST /gateway/shutdown`, with a `--force` fallback that also cleans up the lock. Starting a second gateway names the running one; stale locks are reported with their path.
+
+### Observability
+
+- Structured logs on stderr (`--log-level`, `--log-format pretty|json`, `--log-file` with rotation): one line per request plus provider skip, rejection, failover and stream events. Logs record metadata only, never prompts, completions or tokens.
+- Prometheus metrics at `/metrics`: requests and latency by route, scheduler queue, and per-provider attempts, failures, tokens and cooldowns.
+
+### Distribution
+
+- Native portable builds for Windows, Linux and macOS, verified by automated smoke tests and published with SHA-256 checksums.
+- Built with strict TypeScript, Bun, Hono, Zod, React, Vite and Tailwind CSS.

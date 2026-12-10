@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { setting } from '../../environment.ts';
 import { readLocalCredentials } from '../../local-credentials.ts';
 import { processAlive, readLockPid } from '../../lock.ts';
@@ -74,13 +75,20 @@ export const status: Command = {
   },
 };
 
-async function waitForExit(pid: number, ms: number) {
+/**
+ * Waits until the gateway is gone: its lock no longer names this PID (a graceful
+ * shutdown releases it as its last step) or the PID has disappeared. Checking the
+ * lock matters on POSIX, where an exited child of the caller lingers as a zombie
+ * and still answers kill(pid, 0) until it is reaped.
+ */
+async function waitForExit(pid: number, lock: string, ms: number) {
+  const gone = () => readLockPid(lock) !== pid || !processAlive(pid);
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
-    if (!processAlive(pid)) return true;
+    if (gone()) return true;
     await Bun.sleep(100);
   }
-  return !processAlive(pid);
+  return gone();
 }
 
 export const stop: Command = {
@@ -97,6 +105,8 @@ export const stop: Command = {
   async run({ flags }) {
     const timeout = flags.timeout === undefined ? 15 : Number(flags.timeout);
     if (!Number.isFinite(timeout) || timeout <= 0) throw new UsageError('Invalid --timeout');
+    const { stateFile, runtimeFile } = statePaths(await readConfigFile());
+    const lock = stateFile + '.lock';
     const s = await inspect();
     if (s.state === 'stopped') {
       console.log(dim('Phaedra is not running.'));
@@ -120,7 +130,7 @@ export const stop: Command = {
     }
     if (requested) {
       console.log(dim('Stopping Phaedra (PID ' + pid + ')...'));
-      if (await waitForExit(pid, timeout * 1000)) {
+      if (await waitForExit(pid, lock, timeout * 1000)) {
         console.log(success('Stopped'));
         return 0;
       }
@@ -134,7 +144,10 @@ export const stop: Command = {
       return 1;
     }
     process.kill(pid);
-    if (await waitForExit(pid, 5000)) {
+    if (await waitForExit(pid, lock, 5000)) {
+      // A killed gateway cannot release its own files; we confirmed it is gone, so do it here.
+      if (readLockPid(lock) === pid) rmSync(lock, { force: true });
+      if (readRuntime(runtimeFile)?.pid === pid) rmSync(runtimeFile, { force: true });
       console.log(success('Terminated PID ' + pid));
       return 0;
     }
