@@ -8,12 +8,15 @@
   "engines": {
     "bun": ">=1.4.5"
   },
+  "bin": {
+    "phaedra": "src/index.ts"
+  },
   "scripts": {
-    "start": "bun src/index.ts",
-    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts serve",
+    "dev": "bun --watch src/index.ts serve",
     "dev:ui": "bunx --bun vite",
     "build:ui": "bunx --bun vite build",
-    "cli": "bun src/cli.ts",
+    "cli": "bun src/index.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint src ui/src test scripts vite.config.ts",
     "format": "biome format --write src ui/src test scripts vite.config.ts",
@@ -21,12 +24,13 @@
     "test": "bun test test",
     "package": "bun scripts/package.ts",
     "setup": "bun scripts/setup.ts",
-    "up": "bun scripts/up.ts",
-    "token": "bun scripts/token.ts",
-    "doctor": "bun src/cli.ts doctor",
+    "up": "bun src/index.ts up",
+    "token": "bun src/index.ts token",
+    "doctor": "bun src/index.ts doctor",
     "format:check": "biome format src ui/src test scripts vite.config.ts",
     "test:ui": "bun scripts/check-ui.ts",
-    "reconfigure": "bun scripts/setup.ts --reconfigure"
+    "reconfigure": "bun scripts/setup.ts --reconfigure",
+    "openapi": "bun src/index.ts openapi"
   },
   "dependencies": {
     "hono": "4.13.23",
@@ -35,15 +39,16 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@tailwindcss/vite": "4.2.2",
     "@types/bun": "1.4.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@biomejs/biome": "2.6.10",
-    "typescript": "5.9.3",
-    "vite": "8.4.2",
+    "playwright": "1.58.2",
+    "swagger-ui-dist": "5.36.0",
     "tailwindcss": "4.2.2",
-    "@tailwindcss/vite": "4.2.2",
-    "playwright": "1.58.2"
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
   },
   "description": "Local-first AI inference gateway with unified APIs, model routing, and a minimal control plane.",
   "author": "Nxkoo",

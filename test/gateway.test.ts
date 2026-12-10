@@ -1,6 +1,7 @@
 import test, { start, json, type TestContext, type ListedModels } from './helpers.ts';
 import assert from 'node:assert/strict';
-import { createGateway, validateConfig } from '../src/gateway.ts';
+import { createGateway } from '../src/http/app.ts';
+import { validateConfig } from '../src/contracts.ts';
 import type { ProviderConfig, FetchLike, GatewayConfig } from '../src/contracts.ts';
 const token = 'this-is-a-test-token-123456789';
 const p = (id: string, free = true): ProviderConfig => ({

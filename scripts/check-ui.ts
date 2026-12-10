@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
-import { createGateway } from '../src/gateway.ts';
+import { createGateway } from '../src/http/app.ts';
 
 const token = 'fixture-ui-token-not-a-real-secret';
 let calls = 0;

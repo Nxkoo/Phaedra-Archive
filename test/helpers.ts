@@ -1,7 +1,7 @@
 import { test as bunTest } from 'bun:test';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { createGateway } from '../src/gateway.ts';
+import type { createGateway } from '../src/http/app.ts';
 export interface TestContext {
   after(cleanup: () => unknown | Promise<unknown>): void;
 }

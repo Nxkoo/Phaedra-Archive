@@ -20,8 +20,8 @@ Run `bun run setup` to choose any preset or a custom OpenAI-compatible endpoint.
 Generate a draft:
 
 ```sh
-bun run cli presets
-bun run cli preset lmstudio your-model
+phaedra presets
+phaedra preset lmstudio your-model
 ```
 
 Copy the desired entry into `gateway.json`, set the exact upstream model IDs, and verify its capabilities. All generated drafts default to `free: false`. Only mark an entry free when its use is authorized and its zero price is confirmed.
@@ -49,7 +49,7 @@ Save this configuration, start the local model server, then run `bun run setup` 
 
 Remote endpoints must use HTTPS and require `authorized: true`. Declare relays as `localInference: false` even when their server runs on loopback. Use `tokenEnv` to refer to an environment variable holding your own authorized credential. Set `allowCloudFallback: true` only when you intend virtual routes to use cloud inference.
 
-Run `bun run doctor` to check configured provider credentials and discover models where the provider exposes a compatible model-listing endpoint. OpenCode and Player2 require manual discovery. Check the provider documentation for its current authentication contract.
+Run `phaedra doctor` (from source: `bun run doctor`) to check configured provider credentials and discover models where the provider exposes a compatible model-listing endpoint. OpenCode and Player2 require manual discovery. Check the provider documentation for its current authentication contract.
 
 - [LM Studio](https://lmstudio.ai/docs)
 - [Ollama](https://docs.ollama.com/api/openai-compatibility)

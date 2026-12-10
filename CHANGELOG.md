@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- API reference: OpenAPI 3.1 document at `/openapi.json` and self-hosted Swagger UI at `/docs` (offline, no CDN). Request schemas are generated from the validation schemas.
+- HTTP layer split into Hono route modules (`/v1`, `/gateway`, pages) with a shared middleware chain; every response carries `x-request-id`.
+- Unified `phaedra` CLI with per-command help, `--config`, `--json` output, colored tables and exit codes (0 ok, 1 failure, 2 usage).
+- New commands: `init` (setup now works in portable builds), `up`, `config validate`, `openapi`, `version`.
+- Breaking: `phaedra token` now prints the saved token; use `phaedra token generate` for a new random one. `phaedra presets` prints a table; use `--json` for the previous output.
+
 ## 0.1.0-rc.1
 
 Initial Phaedra release candidate.

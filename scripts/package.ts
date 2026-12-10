@@ -31,7 +31,8 @@ function run(command: string, args: string[], cwd = process.cwd()) {
   if (p.error) throw p.error;
   if (p.status !== 0) throw Error('Packaging check failed: ' + command + ' ' + args.join(' '));
 }
-if (!existsSync('dist/dashboard/index.html')) run(process.execPath, ['run', 'build:ui']);
+if (!existsSync('dist/dashboard/index.html') || !existsSync('dist/dashboard/docs/swagger-ui-bundle.js'))
+  run(process.execPath, ['run', 'build:ui']);
 for (const path of [
   'docs',
   'README.md',
@@ -60,7 +61,15 @@ const licenseUrl = 'https://raw.githubusercontent.com/oven-sh/bun/bun-v' + Bun.v
 const runtimeLicense = await fetch(licenseUrl, { signal: AbortSignal.timeout(30000), redirect: 'error' });
 if (!runtimeLicense.ok) throw Error('Cannot obtain exact Bun runtime license');
 writeFileSync(join(notices, 'bun-LICENSE.md'), await runtimeLicense.text());
-for (const dependency of ['hono', 'zod', 'react', 'react-dom', 'scheduler', 'tailwindcss']) {
+for (const dependency of [
+  'hono',
+  'zod',
+  'react',
+  'react-dom',
+  'scheduler',
+  'tailwindcss',
+  'swagger-ui-dist',
+]) {
   const root = join('node_modules', dependency),
     license = ['LICENSE', 'LICENSE.md', 'LICENSE.txt'].map((n) => join(root, n)).find(existsSync);
   if (!license) throw Error('Missing bundled dependency license: ' + dependency);
@@ -154,6 +163,9 @@ try {
     if (!health.ok) throw Error('Portable health failed');
     const page = await fetch(root + '/', { signal: AbortSignal.timeout(3000) });
     if (!page.ok || !(await page.text()).includes('Phaedra')) throw Error('Portable dashboard failed');
+    const docs = await fetch(root + '/docs/swagger-ui-bundle.js', { signal: AbortSignal.timeout(3000) });
+    await docs.body?.cancel();
+    if (!docs.ok) throw Error('Portable API reference failed');
     const result = await fetch(address + '/chat/completions', {
       method: 'POST',
       headers,
@@ -163,6 +175,7 @@ try {
     if (!result.ok || !(await result.text()).includes('portable OK'))
       throw Error('Portable completion failed');
     run(join(extracted, exe), ['presets'], extracted);
+    run(join(extracted, exe), ['config', 'validate', 'gateway.example.json'], extracted);
   } finally {
     if (timer) clearTimeout(timer);
     proc.kill();

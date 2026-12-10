@@ -6,22 +6,46 @@ Phaedra is a TypeScript application running on Bun. Hono handles HTTP routing, Z
 
 ```text
 src/
+  index.ts            Executable entry point (`phaedra`)
+  server.ts           Runtime lifecycle and state locks
+  version.ts          Version embedded from package.json
+  cli/
+    index.ts          Command registry and dispatch, exit codes
+    program.ts        Argument parsing (node:util parseArgs) and help text
+    output.ts         Tables and color (honors NO_COLOR / --no-color)
+    commands/         One module per command: serve, up, init, doctor, config, ...
+    opencode.ts       Managed OpenCode process helpers
+    setup-config.ts   Configuration generation and safe replacement
+  http/
+    app.ts            Builds the Hono app: middleware chain and route mounting
+    middleware.ts     Request ID, loopback Host guard, token authentication
+    completion.ts     Inference pipeline: routing, queueing, failover, relay
+    respond.ts        JSON and dialect-specific (OpenAI/Anthropic) error responses
+    openapi.ts        OpenAPI 3.1 document, request schemas generated from Zod
+    routes/           inference (/v1), admin (/gateway), pages (console, /docs)
   contracts.ts        Request and configuration schemas
   environment.ts      Runtime settings
-  commands.ts         Shared CLI commands
-  gateway.ts          HTTP routes and request coordination
-  serve.ts            Runtime lifecycle and state locks
   providers.ts        Inference adapters
   catalog.ts          Provider presets and discovery
   runtime.ts          Routing, scheduling, and usage ledger
   protocol/           OpenAI and Anthropic compatibility
   local-credentials.ts
 ui/                   React console and compiled Tailwind styles
-scripts/              Setup, launcher, packaging
+scripts/              Source setup, browser checks, packaging
 test/                 Unit and local HTTP integration tests
 docs/                 User and developer documentation
 release/              Release metadata and notes
 ```
+
+## HTTP layer
+
+`createGateway` builds one Hono app per configuration. Every request passes `requestId → hostGuard → tokenAuth` before reaching a route module mounted by prefix (`/v1`, `/gateway`, console and docs pages). Errors are rendered in the dialect of the path: Anthropic shape for `/v1/messages`, OpenAI shape elsewhere. Route modules receive a `GatewayContext` (configuration, registry, usage store, scheduler) instead of reading globals, so each can be exercised with `app.request()` in tests.
+
+The OpenAPI document generates its request schemas from the same Zod schemas used for validation, so `/openapi.json` cannot drift from the code. Swagger UI is vendored into `dist/dashboard/docs` at build time; `/docs` works offline and never contacts a CDN or the swagger.io validator.
+
+## CLI
+
+`src/index.ts` is both the server and the CLI; the portable binary is this file compiled with `bun build --compile`. Each command is a module declaring its flags, positional bounds, help text and `run()`. Exit codes: `0` success, `1` failure or failed check, `2` usage error.
 
 ## Request lifecycle
 

@@ -1,17 +1,5 @@
-import { setting } from './environment.ts';
-import { Hono } from 'hono';
-import { timingSafeEqual } from 'node:crypto';
-import { resolve } from 'node:path';
-import {
-  validateConfig,
-  GatewayError,
-  fail,
-  loopback,
-  record,
-  type ChatRequest,
-  type FetchLike,
-} from './contracts.ts';
-import { Scheduler, UsageStore, registry, eligible } from './runtime.ts';
+import { GatewayError, fail, record, type ChatRequest } from '../contracts.ts';
+import { eligible } from '../runtime.ts';
 import {
   validateChat,
   validateCompletion,
@@ -19,121 +7,32 @@ import {
   readRequest,
   readProviderError,
   relayOpenAI,
-} from './protocol/openai.ts';
-import { anthropicIn, anthropicOut, bridgeAnthropic, event } from './protocol/anthropic.ts';
-import { supports, requestProvider } from './providers.ts';
-import { configView, validateDraft } from './config-view.ts';
-import { dashboardAsset } from './dashboard.ts';
-export { validateConfig } from './contracts.ts';
+} from '../protocol/openai.ts';
+import { anthropicIn, anthropicOut, bridgeAnthropic, event } from '../protocol/anthropic.ts';
+import { supports, requestProvider } from '../providers.ts';
+import type { GatewayContext } from './context.ts';
+import { errorResponse, json, upstream, type Dialect } from './respond.ts';
 
-const equal = (a: string, b: string) => {
-  const x = Buffer.from(a),
-    y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
-const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
-  Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
-const upstream = (message: string) => fail(502, message, 'upstream_error');
-interface Options {
-  fetcher?: FetchLike;
-  clock?: () => number;
-  dashboardRoot?: string;
-}
-function errorResponse(e: unknown, anthropic: boolean) {
-  const error = e instanceof GatewayError ? e : fail(500, 'Internal gateway error', 'server_error');
-  if (anthropic)
-    return json(error.status, {
-      type: 'error',
-      error: {
-        type:
-          error.status === 429
-            ? 'rate_limit_error'
-            : error.status === 401
-              ? 'authentication_error'
-              : error.status >= 500
-                ? 'api_error'
-                : 'invalid_request_error',
-        message: error.message,
-      },
-    });
-  return json(error.status, { error: { message: error.message, type: error.code, code: error.code } });
-}
-export function createGateway(
-  input: unknown,
-  {
-    fetcher = fetch,
-    clock = Date.now,
-    dashboardRoot = resolve(setting('DASHBOARD') || 'dist/dashboard'),
-  }: Options = {},
-) {
-  const c = validateConfig(input),
-    { models, aliases, ids } = registry(c);
-  const store = new UsageStore(
-      c.providers.map((p) => p.id),
-      { path: c.stateFile, legacyPath: c.legacyStateFile, clock },
-    ),
-    scheduler = new Scheduler(c);
+/**
+ * The inference pipeline shared by `/v1/chat/completions` and `/v1/messages`:
+ * parse → resolve candidates → queue → try providers in order (free providers
+ * fail over on 429/5xx) → relay JSON or SSE in the caller's dialect.
+ */
+export function createCompletion({
+  config: c,
+  models,
+  aliases,
+  store,
+  scheduler,
+  fetcher,
+  clock,
+}: GatewayContext) {
   const timeout = c.timeoutMs ?? 40000,
     totalTimeout = c.totalTimeoutMs ?? timeout,
     maxAttempts = c.maxAttempts ?? 3;
-  const app = new Hono();
-  app.use('*', async (ctx, next) => {
-    const req = ctx.req.raw,
-      path = ctx.req.path;
-    const host = req.headers.get('host') ?? new URL(req.url).host;
-    if (!/^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host))
-      return errorResponse(fail(403, 'Invalid Host'), path === '/v1/messages');
-    const publicRoute =
-      req.method === 'GET' && (path === '/' || path === '/health' || path.startsWith('/assets/'));
-    if (
-      !publicRoute &&
-      !equal(req.headers.get('authorization') ?? '', 'Bearer ' + c.token) &&
-      !equal(req.headers.get('x-api-key') ?? '', c.token)
-    )
-      return errorResponse(fail(401, 'Unauthorized', 'authentication_error'), path === '/v1/messages');
-    await next();
-  });
-  app.onError((e, ctx) => errorResponse(e, ctx.req.path === '/v1/messages'));
-  app.notFound(() => errorResponse(fail(404, 'Not found'), false));
-  app.get('/', () => dashboardAsset('/', dashboardRoot));
-  app.get('/assets/*', (ctx) => dashboardAsset(ctx.req.path, dashboardRoot));
-  app.get('/health', () => json(200, { status: 'ok' }));
-  app.get('/v1/models', () =>
-    json(200, {
-      object: 'list',
-      data: ids.map((id) => ({ id, object: 'model', created: 0, owned_by: 'phaedra' })),
-    }),
-  );
-  app.get('/gateway/config', () => json(200, configView(c)));
-  app.post('/gateway/config/validate', async (ctx) =>
-    json(200, validateDraft(await readRequest(ctx.req.raw), validateConfig, c.token)),
-  );
-  app.get('/gateway/catalog', () =>
-    json(200, {
-      models: models.map((x) => ({
-        id: x.id,
-        provider: x.p.id,
-        free: x.p.free,
-        localInference: x.p.localInference !== false && loopback(x.p.baseUrl),
-        type: x.p.type,
-        capabilities: x.p.capabilities ?? {},
-      })),
-      routes: [...aliases]
-        .filter(([, v]) => v.length)
-        .map(([id, v]) => ({ id, candidates: v.map((x) => x.id) })),
-    }),
-  );
-  const metrics = () =>
-    json(200, {
-      active: scheduler.active,
-      scheduler: scheduler.snapshot(),
-      metricsWriteFailed: store.metricsWriteFailed,
-      providers: store
-        .snapshot()
-        .map((s) => ({ ...s, free: c.providers.find((p) => p.id === s.id)?.free ?? false })),
-    });
-  for (const route of ['/gateway/providers', '/gateway/usage', '/gateway/metrics']) app.get(route, metrics);
-  async function completion(req: Request, anthropic: boolean): Promise<Response> {
+
+  return async function completion(req: Request, dialect: Dialect): Promise<Response> {
+    const anthropic = dialect === 'anthropic';
     let release: (() => void) | undefined,
       streaming = false;
     const cancel = new AbortController(),
@@ -202,7 +101,7 @@ export function createGateway(
             );
             lastRetryAfter = retryAfter;
             if (p.free && (status === 429 || status >= 500)) continue;
-            return jsonErrorWithRetry(last, anthropic, retryAfter);
+            return errorResponse(last, dialect, retryAfter);
           }
           const headers: Record<string, string> = { 'x-gateway-model': x.id };
           if (p.type === 'opencode') headers['x-gateway-compatibility'] = 'text-approximate';
@@ -295,17 +194,9 @@ export function createGateway(
       }
       if (budget.aborted && !cancel.signal.aborted)
         throw fail(504, 'Gateway request deadline exceeded', 'upstream_error');
-      return jsonErrorWithRetry(last, anthropic, lastRetryAfter);
+      return errorResponse(last, dialect, lastRetryAfter);
     } finally {
       if (!streaming) clean();
     }
-  }
-  function jsonErrorWithRetry(e: GatewayError, anthropic: boolean, retryAfter: string | null) {
-    const response = errorResponse(e, anthropic);
-    if (retryAfter && e.status === 429) response.headers.set('retry-after', retryAfter);
-    return response;
-  }
-  app.post('/v1/chat/completions', (ctx) => completion(ctx.req.raw, false));
-  app.post('/v1/messages', (ctx) => completion(ctx.req.raw, true));
-  return { app, close: () => store.close() };
+  };
 }

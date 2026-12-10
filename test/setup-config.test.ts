@@ -1,6 +1,6 @@
 import test from './helpers.ts';
 import assert from 'node:assert/strict';
-import { initialConfig } from '../scripts/setup-config.ts';
+import { initialConfig } from '../src/cli/setup-config.ts';
 
 const token = 'fixture-token-not-a-real-secret';
 

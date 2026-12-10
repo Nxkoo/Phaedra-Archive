@@ -1,7 +1,7 @@
 import test, { start, json, type ListedModels, type TestCompletion } from './helpers.ts';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createGateway } from '../src/gateway.ts';
+import { createGateway } from '../src/http/app.ts';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

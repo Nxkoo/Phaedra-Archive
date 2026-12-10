@@ -46,7 +46,7 @@ const toolResult = z
   })
   .strict();
 const block = z.discriminatedUnion('type', [textBlock, image, toolUse, toolResult]);
-const anthropicSchema = z
+export const anthropicRequestSchema = z
   .object({
     model: z.string(),
     messages: z
@@ -90,7 +90,7 @@ const anthropicSchema = z
 const toText = (content: z.infer<typeof textOnly>) =>
   typeof content === 'string' ? content : content.map((x) => x.text).join('\n');
 export function anthropicIn(input: unknown): ChatRequest {
-  const parsed = anthropicSchema.safeParse(input);
+  const parsed = anthropicRequestSchema.safeParse(input);
   if (!parsed.success) throw bad('Unsupported Anthropic parameter or invalid request');
   const b = parsed.data,
     messages: Message[] = [];

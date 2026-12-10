@@ -129,6 +129,8 @@ The SDK is installed in your client application, not required by Phaedra. Substi
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
 | /health | GET | Local liveness |
+| /docs | GET | Interactive API reference (Swagger UI) |
+| /openapi.json | GET | OpenAPI 3.1 document |
 | /v1/models | GET | Configured model IDs |
 | /v1/chat/completions | POST | OpenAI-compatible inference |
 | /v1/messages | POST | Anthropic-compatible inference |
@@ -137,20 +139,38 @@ The SDK is installed in your client application, not required by Phaedra. Substi
 | /gateway/config | GET | Redacted configuration |
 | /gateway/config/validate | POST | Validate a configuration draft |
 
-See the [API reference](docs/API.md) for supported fields, streaming, and errors.
+See the [API reference](docs/API.md) for supported fields, streaming, and errors. With the gateway running, open `http://127.0.0.1:8787/docs` to browse and try every endpoint: click **Authorize** and paste the token.
 
-## Commands
+## CLI
+
+The same `phaedra` command ships in portable builds and runs from source as `bun run cli <command>` (or `phaedra` after `bun link`).
+
+| Command | Purpose |
+| --- | --- |
+| `phaedra serve [--port <n>]` | Start the gateway (default when no command is given) |
+| `phaedra up` | Start the gateway and any managed OpenCode server |
+| `phaedra init [--reconfigure]` | Create or replace the configuration interactively |
+| `phaedra doctor [--json]` | Check provider reachability and configured models |
+| `phaedra config validate [file] [--json]` | Validate a configuration without starting |
+| `phaedra token [show\|generate]` | Print the saved token, or generate a new one |
+| `phaedra presets [--json]` | List provider presets |
+| `phaedra preset <provider> <model>` | Print a provider entry for `gateway.json` |
+| `phaedra openapi [--out <file>]` | Export the OpenAPI document |
+| `phaedra --help`, `phaedra <command> --help` | Usage for every command |
+
+Global options: `-c, --config <path>` (default `gateway.json` or `$PHAEDRA_CONFIG`) and `--no-color`. Exit codes: `0` success, `1` failure or failed check, `2` usage error.
+
+## Development scripts
 
 | Source command | Purpose |
 | --- | --- |
-| `bun run setup` | Install, build, and configure |
-| `bun run reconfigure` | Select a new provider and model |
-| `bun run up` | Start Phaedra and any managed OpenCode server |
-| `bun run start` | Start only Phaedra |
-| `bun run --silent token` | Retrieve the saved token |
-| `bun run doctor` | Inspect provider configuration and discovery |
-| `bun run cli presets` | List provider presets |
-| `bun run cli preset <provider> <model>` | Generate a provider draft |
+| `bun run setup` | Install, build, and run `init` |
+| `bun run reconfigure` | Install, build, and run `init --reconfigure` |
+| `bun run up` | `phaedra up` |
+| `bun run start` | `phaedra serve` |
+| `bun run --silent token` | `phaedra token` |
+| `bun run doctor` | `phaedra doctor` |
+| `bun run openapi` | `phaedra openapi` |
 | `bun run dev` | Watch the backend |
 | `bun run dev:ui` | Run the Vite development server |
 | `bun run format` | Format source and tests |
@@ -159,7 +179,7 @@ See the [API reference](docs/API.md) for supported fields, streaming, and errors
 | `bun run test:ui` | Run browser checks against local fixtures |
 | `bun run package` | Build and verify a portable archive |
 
-Portable builds include the `phaedra` executable (or `phaedra.exe` on Windows), dashboard assets, and example configuration. Run `phaedra serve`, `phaedra doctor`, `phaedra presets`, or `phaedra token` to generate a fresh token. Source setup and managed launch require Bun. See [validation and releases](docs/VALIDATION.md).
+Portable builds include the `phaedra` executable (or `phaedra.exe` on Windows), dashboard assets, and example configuration. Run `phaedra init` once, then `phaedra up` or `phaedra serve`; see `phaedra --help` for every command. Source setup and managed launch require Bun. See [validation and releases](docs/VALIDATION.md).
 
 ## Documentation
 

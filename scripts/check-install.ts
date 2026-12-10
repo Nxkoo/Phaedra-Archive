@@ -104,7 +104,7 @@ try {
   assert.ok(readFileSync(credentialsPath, 'utf8') === credentials, 'Credentials changed');
   assert.ok(readFileSync(configPath, 'utf8') === config, 'Configuration changed');
 
-  const child = Bun.spawn([process.execPath, 'scripts/up.ts'], {
+  const child = Bun.spawn([process.execPath, 'src/index.ts', 'up'], {
     cwd: checkout,
     env,
     stdout: 'ignore',

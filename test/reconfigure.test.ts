@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { initialConfig, reconfiguredConfig, replaceConfiguration } from '../scripts/setup-config.ts';
+import { initialConfig, reconfiguredConfig, replaceConfiguration } from '../src/cli/setup-config.ts';
 import { validateConfig } from '../src/contracts.ts';
 import { ensureLocalCredentials, credentialPath } from '../src/local-credentials.ts';
 import { acquireStateLock } from '../src/lock.ts';

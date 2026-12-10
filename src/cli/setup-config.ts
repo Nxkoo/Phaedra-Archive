@@ -1,18 +1,18 @@
-import { preset } from '../src/catalog.ts';
+import { preset } from '../catalog.ts';
 import {
   loopback,
   validateConfig,
   type GatewayConfig,
   type ProviderConfig,
   type PublicConfig,
-} from '../src/contracts.ts';
+} from '../contracts.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { setting } from '../src/environment.ts';
-import { acquireStateLock } from '../src/lock.ts';
-import { registry } from '../src/runtime.ts';
-import { portOccupied } from './local.ts';
+import { setting } from '../environment.ts';
+import { acquireStateLock } from '../lock.ts';
+import { registry } from '../runtime.ts';
+import { portOccupied } from './opencode.ts';
 
 export interface SetupSelection {
   provider: string;

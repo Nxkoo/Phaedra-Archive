@@ -2,7 +2,9 @@
 
 Default base URL: `http://127.0.0.1:8787`.
 
-All API and gateway management routes except `GET /health` require the local token. Send `Authorization: Bearer <token>` or `x-api-key: <token>`. The dashboard and its static assets are served locally without authentication; dashboard requests use the token.
+All API and gateway management routes except `GET /health` require the local token. Send `Authorization: Bearer <token>` or `x-api-key: <token>`. The dashboard, its static assets, `/docs` and `/openapi.json` are served locally without authentication; dashboard requests use the token.
+
+The machine-readable contract is served at `GET /openapi.json` (OpenAPI 3.1) and rendered at `GET /docs` with Swagger UI. Export it without a running gateway with `phaedra openapi --out openapi.json`. Every response carries an `x-request-id` header; a well-formed incoming `x-request-id` is echoed back.
 
 ## Model discovery
 
@@ -59,6 +61,8 @@ Supported text/image blocks, client-side tool use/results, and streaming events 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | /health | Liveness |
+| GET | /openapi.json | OpenAPI 3.1 document |
+| GET | /docs | Swagger UI |
 | GET | /gateway/catalog | Model capabilities and routes |
 | GET | /gateway/providers | Provider usage snapshot |
 | GET | /gateway/usage | Usage snapshot |

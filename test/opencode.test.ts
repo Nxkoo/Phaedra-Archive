@@ -1,6 +1,6 @@
 import test from './helpers.ts';
 import assert from 'node:assert/strict';
-import { validateConfig } from '../src/gateway.ts';
+import { validateConfig } from '../src/contracts.ts';
 import { supports, requestProvider } from '../src/providers.ts';
 import type { ProviderConfig, ChatRequest } from '../src/contracts.ts';
 const p: ProviderConfig = {

@@ -2,12 +2,21 @@ import { setting } from './environment.ts';
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createGateway } from './gateway.ts';
+import { createGateway } from './http/app.ts';
 import { validateConfig } from './contracts.ts';
 import { acquireStateLock } from './lock.ts';
 import { applyLocalCredentials } from './local-credentials.ts';
 
-export async function startGateway() {
+export interface StartOptions {
+  /** Overrides `port` from the configuration file. */
+  port?: number;
+}
+
+/**
+ * Loads configuration and credentials, takes the state locks and starts listening on
+ * 127.0.0.1. Resolves once the socket is bound; `close()` drains and releases everything.
+ */
+export async function startGateway({ port }: StartOptions = {}) {
   applyLocalCredentials();
   const raw = JSON.parse(await readFile(setting('CONFIG') || 'gateway.json', 'utf8'));
   const requested = setting('STATE') || raw.stateFile || 'state/usage.sqlite';
@@ -34,12 +43,11 @@ export async function startGateway() {
     gateway = createGateway(config);
     const server = Bun.serve({
       hostname: '127.0.0.1',
-      port: config.port ?? 8787,
+      port: port ?? config.port ?? 8787,
       idleTimeout: 0,
       maxRequestBodySize: 1024 * 1024,
       fetch: gateway.app.fetch,
     });
-    console.log('Phaedra: http://127.0.0.1:' + server.port + '/v1');
     let closing: Promise<void> | undefined;
     const close = () =>
       (closing ??= (async () => {
@@ -54,7 +62,8 @@ export async function startGateway() {
           }
         }
       })());
-    return { port: server.port, close };
+    // Always defined for a TCP listener (Bun types it optional for unix sockets).
+    return { port: server.port as number, close };
   } catch (e) {
     try {
       gateway?.close();

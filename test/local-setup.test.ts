@@ -10,7 +10,7 @@ import {
   openCodeEnv,
   portOccupied,
   waitForOpenCode,
-} from '../scripts/local.ts';
+} from '../src/cli/opencode.ts';
 import type { ProviderConfig } from '../src/contracts.ts';
 function directory(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'phaedra-setup-'));

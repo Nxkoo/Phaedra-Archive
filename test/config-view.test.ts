@@ -1,7 +1,7 @@
 import test from './helpers.ts';
 import assert from 'node:assert/strict';
 import { configView, validateDraft } from '../src/config-view.ts';
-import { validateConfig } from '../src/gateway.ts';
+import { validateConfig } from '../src/contracts.ts';
 const token = 'fixture-token-12345678901234567890';
 const provider = {
   id: 'local',

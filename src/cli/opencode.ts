@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createConnection } from 'node:net';
-import type { ProviderConfig } from '../src/contracts.ts';
+import type { ProviderConfig } from '../contracts.ts';
 
 export function openCodeCommand(
   args: string[],
