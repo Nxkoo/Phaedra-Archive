@@ -1,112 +1,132 @@
+<div align="center">
+
 # Phaedra
 
-> Early access. Intended for trusted local machines; API compatibility and provider availability vary.
+**A local-first AI inference gateway.**<br>
+One OpenAI- and Anthropic-compatible endpoint in front of your local and authorized cloud models,<br>
+with routing, usage limits, observability and a built-in console.
 
 [![CI](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Nxkoo/Phaedra/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Bun](https://img.shields.io/badge/runtime-Bun-black)](https://bun.com)
+[![Version](https://img.shields.io/github/package-json/v/Nxkoo/Phaedra?label=version&color=444)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-444)](LICENSE)
+[![Bun](https://img.shields.io/badge/runtime-Bun%201.4.5%2B-444?logo=bun)](https://bun.com)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20·%20macOS%20·%20Linux-444)](#install)
 
-Local-first inference gateway for local and remote models. OpenAI- and Anthropic-compatible APIs, model routing, SQLite usage limits, and a web console.
+[Quick start](#quick-start) · [Use the API](#use-the-api) · [CLI](#cli) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)
 
-Created and maintained by [Nxkoo](https://github.com/Nxkoo).
+<br>
 
-```text
-Applications / Agents / SDKs
-           |
-      OpenAI / Anthropic
-           |
-        Phaedra
-  Routing · Limits · Metrics
-           |
-    Provider adapters
-       /       \
- Local models   Authorized cloud models
+<img src="docs/screenshots/overview.jpg" alt="Phaedra console overview" width="900">
+
+</div>
+
+> [!NOTE]
+> **Early access.** Phaedra is built for a trusted local machine. API compatibility and provider availability vary by provider.
+
+## Why Phaedra
+
+Point every app, agent and SDK at one local endpoint, and decide in one place which models they may use, how much, and when to fail over.
+
+```mermaid
+flowchart LR
+  A["Apps · Agents · SDKs"] -- "OpenAI / Anthropic API" --> P
+  subgraph P ["Phaedra · 127.0.0.1"]
+    direction TB
+    R["Routing"] --- L["Limits & cooldowns"] --- O["Logs & metrics"]
+  end
+  P --> Local["Local models<br/>Ollama · LM Studio · llama.cpp"]
+  P --> Cloud["Authorized cloud models<br/>OpenRouter · Gemini · …"]
 ```
 
-![Phaedra console overview](docs/screenshots/overview.jpg)
+<table>
+<tr>
+<td width="50%" valign="top">
 
-<details>
-<summary>Console screenshots</summary>
+**🔌 Drop-in APIs**<br>
+OpenAI Chat Completions and Anthropic Messages, including streaming and client-side tool calls. Existing SDKs work by changing the base URL.
 
-**Providers**
+</td>
+<td width="50%" valign="top">
 
-![Providers](docs/screenshots/providers.jpg)
+**🧭 Model routing**<br>
+Virtual models such as `phaedra/free`, `phaedra/fast` and `phaedra/smart` pick an eligible provider by capability, and free providers fail over on 429 and 5xx.
 
-**Models**
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-![Models and virtual routes](docs/screenshots/models.jpg)
+**🛡️ Usage control**<br>
+Explicit model allowlists, daily and per-minute limits, bounded concurrency and persisted cooldowns in a SQLite ledger. Free routes never fall back to paid models.
 
-**Playground**
+</td>
+<td valign="top">
 
-![Request and response](docs/screenshots/playground.jpg)
+**📈 Observability**<br>
+One structured log line per request, correlated by `x-request-id`, plus Prometheus metrics. Logs carry metadata only: never prompts, completions or tokens.
 
-**Configuration**
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-![Configuration editor](docs/screenshots/configuration.jpg)
+**🖥️ Console & API reference**<br>
+A local web console for providers, models, a request playground and configuration, and an interactive API reference at `/docs`. No CDN, works offline.
 
-</details>
+</td>
+<td valign="top">
 
-Screenshots captured from the running console with a synthetic local provider.
+**📦 One binary**<br>
+A standalone `phaedra` executable for Windows, macOS and Linux, with `status`, `stop`, `doctor` and config validation built in.
 
-## Features
-
-- OpenAI-compatible chat completions and model listing; Anthropic-compatible messages.
-- Configurable providers, explicit model allowlists, and free-only virtual routes.
-- Persistent SQLite usage counters, request limits, bounded concurrency, and cooldowns.
-- Streaming and client-side function calls for compatible providers.
-- Web console with provider metrics, model catalog, playground, and configuration export.
-- Optional managed OpenCode V2 text adapter.
-- A standalone Phaedra executable for Windows, Linux, and macOS.
+</td>
+</tr>
+</table>
 
 ## Quick start
 
-Install [Bun](https://bun.com/docs/installation) 1.4.5 or later. Clone the repository:
+You need [Bun](https://bun.com/docs/installation) 1.4.5 or later and an inference provider: a local server such as Ollama or LM Studio, or an authorized cloud account.
+
+**1. Install and configure**
 
 ```sh
 git clone https://github.com/Nxkoo/Phaedra.git
 cd Phaedra
 bun run setup
+```
+
+Setup installs locked dependencies, builds the console and asks for a provider, its exact model ID, and whether it is local, authorized and free. Configuration and credentials are saved locally; an existing configuration is never overwritten.
+
+**2. Start**
+
+```sh
 bun run up
 ```
 
-Choose an inference provider during setup, enter its exact upstream model ID, and confirm its access and cost classification. Setup installs locked dependencies, builds the console, and saves local configuration and credentials. Existing valid configuration and usage state are preserved.
-
-Start your selected upstream server separately when required. OpenCode is optional: if you select its preset, install OpenCode V2 and configure your account first; the managed launcher will start its authenticated local server.
-
-Open **http://127.0.0.1:8787/** and connect with the saved gateway token. Retrieve it in another terminal:
+**3. Connect.** Open **<http://127.0.0.1:8787/>** and paste the gateway token:
 
 ```sh
 bun run --silent token
 ```
 
-On Windows PowerShell, copy it to the clipboard instead:
-
 ```powershell
+# Windows: copy it to the clipboard instead
 bun run --silent token | Set-Clipboard
 ```
 
-To select a different provider or model, stop Phaedra and run `bun run reconfigure`. Confirm the replacement to save a new configuration. The old file is backed up under `state/config-backups/`; credentials and the usage ledger are retained.
-
-Run `bun run up` for later sessions. Ctrl+C stops Phaedra and any OpenCode process it started.
-
-## Console
-
-The interface separates overview metrics, providers, models, a request playground, and configuration. Inspect a provider or model by selecting its name. Playground requests expose measured HTTP status, duration, reported usage, and reproducible cURL, Python, and TypeScript snippets.
-
-Only the current browser session's latest 20 playground requests are retained in memory. Provider metrics are explicit snapshots, not a live request log or a health probe. Configuration validation is non-mutating; apply exported JSON locally and restart the gateway.
-
-The console is built with React, Vite, and Tailwind CSS. All production assets are served locally without external fonts, scripts, or styles.
+> [!TIP]
+> To switch provider or model later, stop Phaedra and run `bun run reconfigure`. The old file is backed up to `state/config-backups/`; credentials and usage history are kept.
 
 ## Use the API
 
-Base URL: `http://127.0.0.1:8787/v1`. Authenticate with a bearer token or the `x-api-key` header. Discover the exact configured model ID before requesting inference.
+Base URL `http://127.0.0.1:8787/v1`. Authenticate with `Authorization: Bearer <token>` or `x-api-key: <token>`. List the model IDs you can use:
 
 ```sh
-curl http://127.0.0.1:8787/v1/models \
-  -H "Authorization: Bearer YOUR_PHAEDRA_TOKEN"
+curl http://127.0.0.1:8787/v1/models -H "Authorization: Bearer $PHAEDRA_TOKEN"
 ```
 
-For example, using the OpenAI JavaScript SDK with an already configured model:
+<details open>
+<summary><b>OpenAI SDK</b> (TypeScript)</summary>
 
 ```ts
 import OpenAI from 'openai';
@@ -117,95 +137,181 @@ const client = new OpenAI({
 });
 
 const result = await client.chat.completions.create({
-  model: 'lmstudio/your-model',
+  model: 'phaedra/free', // or a concrete provider/model ID
   messages: [{ role: 'user', content: 'Hello!' }],
 });
 
 console.log(result.choices[0].message.content);
 ```
 
-The SDK is installed in your client application, not required by Phaedra. Substitute your actual model ID and set the token in that application's environment.
+</details>
 
-| Endpoint | Method | Purpose |
-| --- | --- | --- |
-| /health | GET | Local liveness |
-| /docs | GET | Interactive API reference (Scalar) |
-| /openapi.json | GET | OpenAPI 3.1 document |
-| /v1/models | GET | Configured model IDs |
-| /v1/chat/completions | POST | OpenAI-compatible inference |
-| /v1/messages | POST | Anthropic-compatible inference |
-| /gateway/catalog | GET | Model catalog and routing policies |
-| /gateway/metrics | GET | Runtime and usage counters |
-| /gateway/config | GET | Redacted configuration |
-| /gateway/config/validate | POST | Validate a configuration draft |
+<details>
+<summary><b>OpenAI SDK</b> (Python)</summary>
 
-See the [API reference](docs/API.md) for supported fields, streaming, and errors. With the gateway running, open `http://127.0.0.1:8787/docs` to browse and try every endpoint: open an endpoint, click **Test Request** and paste the token in **Bearer Token**.
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key=os.environ["PHAEDRA_TOKEN"])
+
+result = client.chat.completions.create(
+    model="phaedra/free",
+    messages=[{"role": "user", "content": "Hello!"}],
+)
+print(result.choices[0].message.content)
+```
+
+</details>
+
+<details>
+<summary><b>Anthropic SDK</b> (TypeScript)</summary>
+
+```ts
+import Anthropic from '@anthropic-ai/sdk';
+
+const client = new Anthropic({
+  baseURL: 'http://127.0.0.1:8787',
+  apiKey: process.env.PHAEDRA_TOKEN,
+});
+
+const message = await client.messages.create({
+  model: 'phaedra/free',
+  max_tokens: 1024,
+  messages: [{ role: 'user', content: 'Hello!' }],
+});
+
+console.log(message.content);
+```
+
+</details>
+
+SDKs are installed in your application, not in Phaedra. With the gateway running, **<http://127.0.0.1:8787/docs>** lets you browse every endpoint and send test requests.
+
+### Virtual models
+
+| Model ID | Picks from |
+| --- | --- |
+| `phaedra/free` | Zero-cost models (local only, unless cloud fallback is enabled) |
+| `phaedra/local` | Zero-cost models that run inference on this machine |
+| `phaedra/fast` | Free models ordered by `latencyRank` |
+| `phaedra/smart` | Free models ordered by `qualityRank` |
+| `phaedra/balanced` | Free models in configuration order |
+| `phaedra/structured` | Free models that declare JSON Schema support |
+| `phaedra/<name>` | Your own routes, defined in `gateway.json` |
+
+A virtual model is listed by `/v1/models` only when it has candidates. See [Configuration](docs/CONFIGURATION.md).
+
+### Endpoints
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /v1/chat/completions` | OpenAI-compatible inference |
+| `POST /v1/messages` | Anthropic-compatible inference |
+| `GET /v1/models` | Routable model IDs |
+| `GET /gateway/catalog` · `/gateway/metrics` · `/gateway/config` | Catalog, usage and redacted configuration |
+| `POST /gateway/config/validate` | Validate a configuration draft |
+| `GET /metrics` | Prometheus metrics |
+| `GET /docs` · `/openapi.json` | API reference and OpenAPI 3.1 document |
+| `GET /health` | Liveness |
+
+Field support, streaming and errors are covered in the [API reference](docs/API.md).
+
+## Console
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/providers.jpg" alt="Providers"><p align="center"><sub>Providers</sub></p></td>
+<td width="50%"><img src="docs/screenshots/models.jpg" alt="Models and virtual routes"><p align="center"><sub>Models and virtual routes</sub></p></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/playground.jpg" alt="Playground"><p align="center"><sub>Playground</sub></p></td>
+<td><img src="docs/screenshots/configuration.jpg" alt="Configuration"><p align="center"><sub>Configuration</sub></p></td>
+</tr>
+</table>
+
+Inspect providers and models, try requests with measured status, latency and usage, copy reproducible cURL, Python and TypeScript snippets, and validate configuration drafts without touching the running gateway. Only the latest 20 playground requests are kept, in memory. All assets are served locally. Screenshots use a synthetic local provider.
 
 ## CLI
 
-The same `phaedra` command ships in portable builds and runs from source as `bun run cli <command>` (or `phaedra` after `bun link`).
+The same `phaedra` command ships in portable builds and runs from source as `bun run cli <command>`, or as `phaedra` after `bun link`.
 
 | Command | Purpose |
 | --- | --- |
-| `phaedra serve [--port <n>]` | Start the gateway (default when no command is given) |
-| `phaedra up` | Start the gateway and any managed OpenCode server |
-| `phaedra status [--json]` | Show whether the gateway is running, its URL, PID and uptime |
-| `phaedra stop [--force]` | Stop the running gateway gracefully |
+| `phaedra serve [--port <n>]` | Start the gateway (default command) |
+| `phaedra up` | Start the gateway and a managed OpenCode server, if configured |
+| `phaedra status` · `phaedra stop` | Check or gracefully stop the running gateway |
 | `phaedra init [--reconfigure]` | Create or replace the configuration interactively |
-| `phaedra doctor [--json]` | Check provider reachability and configured models |
-| `phaedra config validate [file] [--json]` | Validate a configuration without starting |
-| `phaedra token [show\|generate]` | Print the saved token, or generate a new one |
-| `phaedra presets [--json]` | List provider presets |
-| `phaedra preset <provider> <model>` | Print a provider entry for `gateway.json` |
+| `phaedra doctor` | Check provider reachability and configured models |
+| `phaedra config validate [file]` | Validate a configuration without starting |
+| `phaedra token [show\|generate]` | Print the token, or generate a new one |
+| `phaedra presets` · `phaedra preset <provider> <model>` | List presets, or print a provider entry |
 | `phaedra openapi [--out <file>]` | Export the OpenAPI document |
-| `phaedra --help`, `phaedra <command> --help` | Usage for every command |
 
-Global options: `-c, --config <path>` (default `gateway.json` or `$PHAEDRA_CONFIG`) and `--no-color`. Exit codes: `0` success, `1` failure or failed check, `2` usage error; `status` returns `3` when the gateway is not running.
+Every command has `--help`; `status`, `doctor`, `config` and `presets` also accept `--json`. Global options are `--config <path>` and `--no-color`. Exit codes: `0` success, `1` failure, `2` usage error, and `3` from `status` when the gateway is not running.
 
-`serve` and `up` log one line per request to stderr. Use `--log-level debug|info|warn|error|silent`, `--log-format pretty|json` and `--log-file <path>` (JSON lines, rotated at 10 MB). Logs contain metadata only: never prompts, completions or tokens. Prometheus metrics are served at `/metrics` (token required).
+<details>
+<summary><b>Logging and metrics</b></summary>
 
-## Development scripts
+`serve` and `up` log one line per request to stderr:
 
-| Source command | Purpose |
+```text
+00:23:35 INFO  GET /v1/models  id=5a12543b-… status=200 ms=0
+00:23:35 WARN  provider attempt failed  id=868596b0-… provider=local status=502 error="Provider connection failed"
+00:23:35 WARN  POST /v1/chat/completions  id=868596b0-… status=502 ms=10
+```
+
+| Option | Environment | Values |
+| --- | --- | --- |
+| `--log-level` | `PHAEDRA_LOG_LEVEL` | `debug`, `info` (default), `warn`, `error`, `silent` |
+| `--log-format` | `PHAEDRA_LOG_FORMAT` | `pretty` (default on a terminal), `json` |
+| `--log-file` | `PHAEDRA_LOG_FILE` | JSON lines, rotated at 10 MB, 5 files kept |
+
+`GET /metrics` exposes Prometheus metrics (token required): requests and latency by route, scheduler queue, and per-provider attempts, failures, tokens and cooldowns.
+
+</details>
+
+## Install
+
+| | |
 | --- | --- |
-| `bun run setup` | Install, build, and run `init` |
-| `bun run reconfigure` | Install, build, and run `init --reconfigure` |
-| `bun run up` | `phaedra up` |
-| `bun run start` | `phaedra serve` |
-| `bun run --silent token` | `phaedra token` |
-| `bun run doctor` | `phaedra doctor` |
-| `bun run openapi` | `phaedra openapi` |
-| `bun run dev` | Watch the backend |
-| `bun run dev:ui` | Run the Vite development server |
-| `bun run format` | Format source and tests |
-| `bun run check` | Type-check, lint, check formatting, and build |
-| `bun run test` | Run automated tests |
-| `bun run test:ui` | Run browser checks against local fixtures |
+| **From source** | Clone the repository and run `bun run setup`, as in the [quick start](#quick-start). |
+| **Portable build** | Download an archive from [Releases](https://github.com/Nxkoo/Phaedra/releases), verify its SHA-256 checksum, extract it, then run `phaedra init` once and `phaedra up`. No Bun required. |
+
+<details>
+<summary><b>Development scripts</b></summary>
+
+| Command | Purpose |
+| --- | --- |
+| `bun run dev` · `bun run dev:ui` | Watch the backend · run the Vite dev server |
+| `bun run check` | Type-check, lint, check formatting and build |
+| `bun run test` · `bun run test:ui` | Unit and integration tests · browser checks |
+| `bun run format` | Format sources and tests |
 | `bun run package` | Build and verify a portable archive |
 
-Portable builds include the `phaedra` executable (or `phaedra.exe` on Windows), dashboard assets, and example configuration. Run `phaedra init` once, then `phaedra up` or `phaedra serve`; see `phaedra --help` for every command. Source setup and managed launch require Bun. See [validation and releases](docs/VALIDATION.md).
+See [Contributing](CONTRIBUTING.md) and [Validation](docs/VALIDATION.md).
+
+</details>
 
 ## Documentation
 
-| Guide | Description |
+| Guide | |
 | --- | --- |
-| [Configuration](docs/CONFIGURATION.md) | Settings, credentials, state, and routing |
+| [Configuration](docs/CONFIGURATION.md) | Settings, credentials, state and routing |
 | [Providers](docs/PROVIDERS.md) | Presets and custom compatible endpoints |
-| [API](docs/API.md) | Request contracts and examples |
-| [OpenCode](docs/OPENCODE.md) | Optional experimental adapter |
-| [Architecture](docs/ARCHITECTURE.md) | Components and request lifecycle |
+| [API](docs/API.md) | Request contracts, streaming and errors |
+| [Architecture](docs/ARCHITECTURE.md) | Components, request lifecycle, observability |
 | [State and backups](docs/STATE.md) | Usage persistence and safe backups |
+| [OpenCode](docs/OPENCODE.md) | Optional experimental adapter |
 | [Validation](docs/VALIDATION.md) | Tests and portable distribution |
-| [Security](SECURITY.md) | Access, credentials, and trust boundaries |
-| [Changelog](CHANGELOG.md) | Version history |
-| [Contributing](CONTRIBUTING.md) | Development and contribution guidelines |
+| [Security](SECURITY.md) | Access, credentials and trust boundaries |
 
-## Compatibility
+## Security and compatibility
 
-Phaedra implements compatible API subsets. Actual model capabilities, authorization, and prices depend on each provider. The OpenCode V2 text adapter is experimental and does not implement native streaming, tool calls, strict JSON Schema, or explicit reasoning effort.
+Phaedra listens on `127.0.0.1` only, rejects requests whose Host is not a loopback name, and requires the gateway token on every API route. It never executes functions on behalf of clients. Keep the `state/` directory private and do not expose the service to a network.
 
-Phaedra binds to loopback and is intended for a trusted local machine. Keep the ignored state directory and credentials private. Do not expose the service publicly. No function execution is performed on behalf of the client.
+Phaedra implements compatible subsets of the OpenAI and Anthropic APIs; capabilities, authorization and prices depend on each provider. The OpenCode V2 adapter is experimental and text-only.
 
 ## License
 
-[MIT](LICENSE) © 2026 [Nxkoo](https://github.com/Nxkoo).
+[MIT](LICENSE) © 2026 [Nxkoo](https://github.com/Nxkoo)
