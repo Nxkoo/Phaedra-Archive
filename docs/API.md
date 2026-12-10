@@ -66,6 +66,12 @@ Supported text/image blocks, client-side tool use/results, and streaming events 
 | GET | /gateway/config | Safe configuration view |
 | POST | /gateway/config/validate | Validate a draft without changing runtime state |
 
+## Completion status
+
+A provider can return HTTP 200 with no visible text when the output token budget is exhausted or content is filtered. Phaedra preserves the declared finish reason, model, and usage rather than fabricating a text response. Embedded provider errors and malformed completions are rejected. Structured-output requests still require valid JSON.
+
+The Playground defaults to 1024 output tokens; change the limit before authorizing a request. Reasoning tokens can consume this budget. For routed model IDs, the inspector separates the configured route's resolved model from the model reported by the upstream provider.
+
 ## Errors and compatibility
 
 | HTTP status | Typical cause |

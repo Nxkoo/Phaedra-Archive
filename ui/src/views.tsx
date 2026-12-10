@@ -436,6 +436,15 @@ export function Models({
     </div>
   );
 }
+function runText(run: Run) {
+  if (run.phase === 'running') return 'Waiting for provider response…';
+  if (run.error) return run.error;
+  if (run.answer) return run.answer;
+  if (run.finishReason === 'length') return 'Output token limit reached before a text response.';
+  if (run.finishReason === 'content_filter') return 'Response filtered by provider.';
+  return 'No text response.';
+}
+
 export function Playground({
   state,
   inspect,
@@ -447,7 +456,26 @@ export function Playground({
   return (
     <div className="space-y-4">
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Panel title="Request" description="POST /v1/chat/completions" action={<Pill>Max output · 64</Pill>}>
+        <Panel
+          title="Request"
+          description="POST /v1/chat/completions"
+          action={
+            <label className="flex items-center gap-2 text-xs text-muted">
+              Max output tokens
+              <input
+                type="number"
+                min={1}
+                max={131072}
+                step={1}
+                className="field w-24 px-2 py-1 text-xs"
+                value={state.maxTokens}
+                onChange={(e) => state.changeMaxTokens(e.target.value)}
+                aria-invalid={!state.validTokenLimit}
+                disabled={!state.connected || state.busy}
+              />
+            </label>
+          }
+        >
           <div className="space-y-4 p-4">
             <label className="block space-y-2">
               <span className="text-xs text-muted">Model</span>
@@ -497,7 +525,12 @@ export function Playground({
               primary
               icon="playground"
               disabled={
-                !state.connected || !state.model || !state.prompt.trim() || !state.consent || state.busy
+                !state.connected ||
+                !state.model ||
+                !state.prompt.trim() ||
+                !state.validTokenLimit ||
+                !state.consent ||
+                state.busy
               }
               onClick={() => void state.benchmark()}
             >
@@ -513,17 +546,17 @@ export function Playground({
                 <Detail label="HTTP status">{latest.status ?? '—'}</Detail>
                 <Detail label="Model">{latest.resolvedModel ?? latest.request.model}</Detail>
                 <Detail label="Compatibility">{latest.compatibility ?? '—'}</Detail>
+                {latest.upstreamModel && <Detail label="Upstream model">{latest.upstreamModel}</Detail>}
+                {latest.finishReason && <Detail label="Finish reason">{latest.finishReason}</Detail>}
               </dl>
               <pre className="min-h-20 max-h-64 overflow-auto rounded-md border border-line bg-base p-4 font-mono text-xs leading-6">
-                {latest.phase === 'running'
-                  ? 'Waiting for provider response…'
-                  : (latest.error ?? latest.answer)}
+                {runText(latest)}
               </pre>
               <div className="flex flex-wrap gap-2">
                 <Button icon="external" onClick={() => inspect({ kind: 'run', id: latest.id })}>
                   Inspect request
                 </Button>
-                {latest.answer !== undefined && <CopyButton value={latest.answer} />}
+                {latest.answer && <CopyButton value={latest.answer} />}
               </div>
             </div>
           ) : (
@@ -602,6 +635,8 @@ function RunInspector({ run, close }: { run: Run; close: () => void }) {
         <Detail label="HTTP status">{run.status ?? '—'}</Detail>
         <Detail label="Resolved model">{run.resolvedModel ?? '—'}</Detail>
         <Detail label="Compatibility">{run.compatibility ?? '—'}</Detail>
+        {run.upstreamModel && <Detail label="Upstream model">{run.upstreamModel}</Detail>}
+        {run.finishReason && <Detail label="Finish reason">{run.finishReason}</Detail>}
       </dl>
       <div className="space-y-3">
         <h3 className="text-xs font-medium text-muted">Request</h3>
@@ -610,7 +645,7 @@ function RunInspector({ run, close }: { run: Run; close: () => void }) {
       <div className="space-y-3">
         <h3 className="text-xs font-medium text-muted">Response</h3>
         <pre className="rounded-lg border border-line bg-base p-4 font-mono text-xs leading-6">
-          {run.phase === 'running' ? 'Pending' : (run.error ?? run.answer)}
+          {runText(run)}
         </pre>
       </div>
       <div className="space-y-3">

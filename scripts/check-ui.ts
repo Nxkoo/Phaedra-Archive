@@ -5,16 +5,19 @@ import { createGateway } from '../src/gateway.ts';
 
 const token = 'fixture-ui-token-not-a-real-secret';
 let calls = 0;
+let lastMaxTokens: number | undefined;
 const upstream = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
   fetch: async (request) => {
     calls++;
-    const body = (await request.json()) as { model: string };
+    const body = (await request.json()) as { model: string; max_tokens?: number };
+    lastMaxTokens = body.max_tokens;
     if (body.model === 'reject') {
       return Response.json({ error: { message: 'Fixture failure' } }, { status: 400 });
     }
     return Response.json({
+      model: 'fixture-resolved-model',
       choices: [{ message: { role: 'assistant', content: 'Fixture response' }, finish_reason: 'stop' }],
       usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
     });
@@ -116,9 +119,18 @@ try {
   await page.getByRole('heading', { name: 'Playground', exact: true }).waitFor();
   const submit = page.getByRole('button', { name: 'Run inference', exact: true });
   assert.equal(await submit.isEnabled(), false);
+  const limit = page.getByRole('spinbutton', { name: 'Max output tokens' });
+  assert.equal(await limit.inputValue(), '1024');
+  await page.getByRole('checkbox').check();
+  await limit.fill('0');
+  assert.equal(await submit.isEnabled(), false);
+  await limit.fill('512');
+  assert.equal(await page.getByRole('checkbox').isChecked(), false);
   await page.getByRole('checkbox').check();
   await submit.click();
   await page.getByText('Fixture response', { exact: true }).waitFor();
+  await page.getByText('fixture-resolved-model', { exact: true }).waitFor();
+  assert.equal(lastMaxTokens, 512);
   assert.equal(calls, 1);
   assert.equal(await submit.isEnabled(), false);
   await page.screenshot({ path: output + '/playground.jpg', quality: 78 });

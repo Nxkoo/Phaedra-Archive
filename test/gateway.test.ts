@@ -161,3 +161,29 @@ test('wrapped OpenCode rate limit is surfaced and prevents repeat calls', async 
   assert.equal((await post('oc/allowed/a')).status, 429);
   assert.equal(calls, 2);
 });
+
+test('length-limited completion retains finish reason, model and reported usage', async (t) => {
+  const data = {
+    model: 'fixture/resolved-model',
+    choices: [{ message: { role: 'assistant', content: null }, finish_reason: 'length' }],
+    usage: { prompt_tokens: 14, completion_tokens: 64 },
+  };
+  const a = await setup(t, [p('a')], async () => Response.json(data));
+  const r = await a.post({ ...chat, max_tokens: 64 });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), data);
+  const translated = await a.post({ ...chat, max_tokens: 64 }, '/v1/messages');
+  assert.equal(translated.status, 200);
+  const body = await json<{ content: unknown[]; stop_reason: string }>(translated);
+  assert.deepEqual(body.content, []);
+  assert.equal(body.stop_reason, 'max_tokens');
+});
+test('structured requests still reject incomplete non-JSON completions', async (t) => {
+  const a = await setup(t, [p('a')], async () =>
+    Response.json({
+      choices: [{ message: { role: 'assistant', content: null }, finish_reason: 'length' }],
+    }),
+  );
+  const r = await a.post({ ...chat, response_format: { type: 'json_object' } });
+  assert.equal(r.status, 502);
+});
