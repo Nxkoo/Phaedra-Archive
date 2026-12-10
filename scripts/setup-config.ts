@@ -1,5 +1,11 @@
 import { preset } from '../src/catalog.ts';
-import { loopback, validateConfig, type GatewayConfig, type ProviderConfig, type PublicConfig } from '../src/contracts.ts';
+import {
+  loopback,
+  validateConfig,
+  type GatewayConfig,
+  type ProviderConfig,
+  type PublicConfig,
+} from '../src/contracts.ts';
 import { randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -91,7 +97,8 @@ export async function replaceConfiguration(
   const destination = resolve(path);
   const requested = setting('STATE') || previous.stateFile || 'state/usage.sqlite';
   const stateFile = requested.endsWith('.json') ? requested.slice(0, -5) + '.sqlite' : requested;
-  const legacyFile = previous.legacyStateFile ||
+  const legacyFile =
+    previous.legacyStateFile ||
     (requested.endsWith('.json') ? requested : join(dirname(stateFile), 'usage.json'));
   await checkStopped(previous);
   const unlock = acquireStateLock(stateFile);

@@ -1,4 +1,5 @@
 gateway.json
+gateway.backup-*.json
 .env
 .env.*
 !.env.example

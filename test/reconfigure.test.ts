@@ -59,7 +59,9 @@ test('reconfigure replaces providers and routes without losing state or settings
 
 test('reconfigure refuses invalid, changed or locked configurations', async (t) => {
   const { root, path, stateFile, previous, original, next } = fixture(t);
-  await assert.rejects(replaceConfiguration(path, original, previous, { ...next, providers: [] }, token, root));
+  await assert.rejects(
+    replaceConfiguration(path, original, previous, { ...next, providers: [] }, token, root),
+  );
   assert.equal(readFileSync(path, 'utf8'), original);
   const unlock = acquireStateLock(stateFile);
   try {

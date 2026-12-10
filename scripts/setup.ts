@@ -95,7 +95,9 @@ async function main() {
       const config = previous ? reconfiguredConfig(previous, selected) : selected;
       registry(validateConfig({ ...config, token }));
       if (previous && original !== undefined) {
-        console.log('Replace configured providers and custom routes. Keep gateway settings, credentials and usage state.');
+        console.log(
+          'Replace providers and custom routes; disable cloud fallback. Keep credentials and usage state.',
+        );
         if (!yes(await rl.question('Save new configuration? [y/N]: '))) {
           console.log('Cancelled. Configuration unchanged.');
           return;
